@@ -41,6 +41,7 @@ test('fitTo keeps the nearest events within the limit', () => {
     const { model, dropped } = fitTo(limit, full);
     assert.ok(jsonSize(model) <= limit, `${jsonSize(model)} > ${limit}`);
     assert.equal(count(model) + dropped, count(full));
+    assert.equal(model.omitted, dropped || undefined);
     assert.ok(dropped === 0 || limit - jsonSize(model) < 120, 'room was wasted');
     assert.deepEqual(model.calendar[0].events[0], full.calendar[0].events[0]);
   }

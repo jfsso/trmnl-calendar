@@ -17,6 +17,8 @@ let host;
 let base;
 let healthy = true;
 let hookStatus = 200;
+let hookKilobytes = 10;
+let stored;
 const posted = [];
 
 before(async () => {
@@ -24,8 +26,17 @@ before(async () => {
     if (request.method === 'POST') {
       let body = '';
       for await (const chunk of request) body += chunk;
-      posted.push(JSON.parse(body));
-      response.writeHead(hookStatus).end('{}');
+      const sent = JSON.parse(body);
+      posted.push(sent);
+      const bytes = jsonSize(sent.merge_variables);
+      if (bytes > hookKilobytes * 1000) { // as TRMNL words it
+        response.writeHead(422).end(JSON.stringify({ message: `[PluginSetting ID: 1] Large payload received (${bytes} bytes), should be less than ${hookKilobytes}kb. Subscribe to TRMNL+ for higher limit.` }));
+      } else {
+        if (hookStatus === 200) stored = sent.merge_variables;
+        response.writeHead(hookStatus).end('{}');
+      }
+    } else if (request.url === '/hook') {
+      response.end(JSON.stringify({ status: 200, merge_variables: stored }));
     } else if (request.url === '/slow.ics') { /* never answers */ } else {
       response.writeHead(healthy ? 200 : 503, { 'content-type': 'text/calendar' }).end(daily(request.url === '/big.ics' ? 20 : 1));
     }
@@ -110,13 +121,38 @@ test('polling: needs the key, serves the calendar, survives an outage', async ()
   }
 });
 
-test('webhook: posts within the plan\'s limit', async () => {
+test('webhook: finds the plan\'s limit and fills it', async () => {
   const env = { TRMNL_WEBHOOK_URL: `${base}/hook`, TRMNL_ICS_URL: `${base}/big.ics`, TRMNL_TZ: 'UTC' };
-  for (const [plus, limit] of [['', 5000], ['true', 10000]]) {
-    const { dropped } = await postWebhook({ ...env, TRMNL_PLUS: plus });
-    const { merge_variables: model } = posted.pop();
+  for (const [kilobytes, posts] of [[10, 1], [5, 2]]) {
+    hookKilobytes = kilobytes;
+    const { dropped, limit } = await postWebhook(env);
+    const { merge_variables: model } = posted.at(-1);
+    assert.equal(posted.splice(0).length, posts);
+    assert.equal(limit, kilobytes * 1000);
     assert.ok(dropped > 0 && jsonSize(model) <= limit && jsonSize(model) > limit - 150);
   }
+  // A small calendar goes out whole in one post on any plan.
+  assert.equal((await postWebhook({ ...env, TRMNL_ICS_URL: `${base}/one.ics` })).dropped, 0);
+  assert.equal(posted.splice(0).length, 1);
+  // The limit found is used again without a refusal, then checked anew after a week.
+  const posts = async () => { const { limit } = await postWebhook(env); return [posted.splice(0).length, limit]; };
+  stored = undefined;
+  hookKilobytes = 5;
+  assert.deepEqual(await posts(), [2, 5000]);
+  assert.deepEqual(await posts(), [1, 5000]);
+  hookKilobytes = 10; // upgraded
+  assert.deepEqual(await posts(), [1, 5000]);
+  stored.limit_day -= 7;
+  assert.deepEqual(await posts(), [1, 10000]);
+  assert.equal(stored.limit, undefined);
+  hookKilobytes = 5; // and back
+  assert.deepEqual(await posts(), [2, 5000]);
+  // A limit that never suits must not post forever.
+  hookKilobytes = 0;
+  await assert.rejects(postWebhook(env), /422/);
+  assert.ok(posted.splice(0).length <= 2);
+  stored = undefined;
+  hookKilobytes = 10;
 });
 
 test('webhook: posts nothing on a dry run or when the calendar is down, and reports a refusal', async () => {
@@ -127,6 +163,8 @@ test('webhook: posts nothing on a dry run or when the calendar is down, and repo
   healthy = true;
   assert.equal(posted.length, 0);
   hookStatus = 422;
+  posted.length = 0;
   await assert.rejects(postWebhook(env), /422/);
+  assert.equal(posted.splice(0).length, 1, 'only a refusal for size is tried again');
   hookStatus = 200;
 });

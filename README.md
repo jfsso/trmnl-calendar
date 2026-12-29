@@ -37,7 +37,7 @@ It answers `GET /calendar` with `Authorization: Bearer <AUTH_KEY>`. Enter the ad
 docker run --rm -v "$PWD/.env:/env:ro" trmnl-calendar-server node --env-file=/env server/index.js webhook
 ```
 
-Add `--dry-run` to print the data without posting. TRMNL takes 5 kB, or 10 kB with TRMNL+ (`TRMNL_PLUS=true`), up to 12 times an hour. The furthest events are left out to fit.
+Add `--dry-run` to print the data without posting. TRMNL takes 5 kB, or 10 kB with TRMNL+, and says which only when it refuses a post. So 10 kB is tried first, then again at the limit TRMNL names. That limit is stored with the data and checked again after a week, so an upgrade to TRMNL+ is noticed by itself. The furthest events are left out to fit. It takes 12 posts an hour (30 with TRMNL+), so every 15 minutes is often enough.
 
 ### `.env` for the server and the webhook
 

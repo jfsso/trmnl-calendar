@@ -117,6 +117,20 @@ RSpec.describe 'Calendar' do
         expect(screen).to have_text('Dentist')
         check(screen)
       end
+
+      it("events left out for size are counted, #{view}") do
+        days = (1..90).map { |i| { 'date' => "Day #{i}", 'events' => [{ 'summary' => "Event #{i}", 'start' => '14:30' }] } }
+        draw = lambda { |more|
+          screen = trmnl.plugin('/repo/dist/webhook').render(view:, **OG, data: data.merge(more))
+          check(screen)
+          screen.evaluate("[...document.querySelectorAll('.column')].map((c) => c.innerText).join('|')")
+        }
+        all = draw.call('calendar' => days)
+        expect(all).to match(/and \d+ more/i)
+        expect(draw.call('calendar' => days.first(60), 'omitted' => 30)).to eq(all)
+        # Room for every event that was sent, yet not for all there are.
+        expect(draw.call('calendar' => days.first(2), 'omitted' => 88)).to match(/Event 2.*and 88 more/im)
+      end
     end
   when 'recipe_og', 'recipe_x' # TRMNL's own checks for a plugin that is to be published
     screens = if ENV['GROUP'] == 'recipe_og'

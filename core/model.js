@@ -8,7 +8,7 @@ const CONTINUES = '…';
 /**
  * The merge variables every strategy sends to the templates:
  *
- *   { title, updated_at, columns, text_size, spacing, max_lines, notice?, calendar: [{ date, events: [{ summary, start?, end? }] }] }
+ *   { title, updated_at, columns, text_size, spacing, max_lines, omitted?, notice?, calendar: [{ date, events: [{ summary, start?, end? }] }] }
  *
  * An all-day event has no start; one without a duration has no end. "…" marks a
  * timed event that began on an earlier day or goes on to the next.
@@ -101,10 +101,14 @@ export function jsonSize(value) {
   return new TextEncoder().encode(json).length + 5 * (json.match(/[&<>]/g)?.length ?? 0);
 }
 
-/** Drops events from the far end until the model fits. Returns { model, dropped }. */
+/**
+ * Drops events from the far end until the model fits. Returns { model, dropped }; the
+ * model says how many as "omitted", for the count on the screen.
+ */
 export function fitTo(limit, model) {
+  if (jsonSize(model) <= limit) return { model, dropped: 0 };
   const { calendar, ...rest } = model;
-  let room = limit - jsonSize({ ...rest, calendar: [] });
+  let room = limit - jsonSize({ ...rest, omitted: 99999, calendar: [] });
   const kept = [];
   let full = room < 0;
   let dropped = 0;
@@ -123,5 +127,5 @@ export function fitTo(limit, model) {
     }
     if (day.events.length > 0) kept.push(day);
   }
-  return { model: { ...rest, calendar: kept }, dropped };
+  return { model: { ...rest, omitted: dropped, calendar: kept }, dropped };
 }

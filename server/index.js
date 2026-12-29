@@ -6,7 +6,8 @@ import { buildModel, fitTo, jsonSize } from '../core/model.js';
 import { settingsFromEnv } from '../core/settings.js';
 
 const FETCH_TIMEOUT = 15000;
-const WEBHOOK_BYTES = { free: 5000, plus: 10000 };
+const PLUS_BYTES = 10000; // the most any plan may post
+const RECHECK_DAYS = 7;
 
 /** Refuses to start on settings that are missing or still as in .env.sample. */
 function requireSettings(env, ...names) {
@@ -48,26 +49,56 @@ export function calendarServer(env) {
   });
 }
 
-/** Posts to TRMNL's Webhook strategy, dropping the furthest events to fit the plan's limit. */
+/** The limit in bytes that a refusal for size names ("... should be less than 5kb"), else undefined. */
+function limitFrom(status, answer) {
+  const kilobytes = status === 422 && /too large|large payload/i.test(answer) && /less than (\d+) ?kb/i.exec(answer);
+  return kilobytes ? kilobytes[1] * 1000 : undefined;
+}
+
+/** The limit an earlier run found and stored with the calendar, unless it is due for a new check. */
+async function rememberedLimit(url, today) {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT) });
+    const { limit, limit_day: day } = (await response.json()).merge_variables;
+    return limit > 0 && limit < PLUS_BYTES && today >= day && today - day < RECHECK_DAYS ? { limit, limit_day: day } : undefined;
+  } catch {
+    return undefined; // Not known, so it is found again.
+  }
+}
+
+/**
+ * Posts to TRMNL's Webhook strategy, dropping the furthest events to fit the plan's limit.
+ * TRMNL tells the limit only when it refuses a post, so the first try is for TRMNL+. A
+ * refusal leaves the old screen but logs an error on the plugin, so the limit it names is
+ * stored in the data and tried first for a week, after which the account may have TRMNL+.
+ */
 export async function postWebhook(env, { dryRun = false } = {}) {
   requireSettings(env, 'TRMNL_ICS_URL', ...(dryRun ? [] : ['TRMNL_WEBHOOK_URL']));
   const full = await currentModel(env);
   // Nothing is posted, so TRMNL keeps showing the last good data.
   if (full.failed) throw new Error(full.notice);
 
-  const limit = env.TRMNL_PLUS === 'true' ? WEBHOOK_BYTES.plus : WEBHOOK_BYTES.free;
-  const { model, dropped } = fitTo(limit, full);
-  const result = { bytes: jsonSize(model), limit, dropped, model };
-  if (dryRun) return result;
+  const today = Math.floor(Date.now() / 86400000);
+  let known = dryRun ? undefined : await rememberedLimit(env.TRMNL_WEBHOOK_URL, today);
+  for (;;) {
+    const limit = known?.limit ?? PLUS_BYTES;
+    const { model, dropped } = fitTo(limit, { ...full, ...known });
+    const result = { bytes: jsonSize(model), limit, dropped, model };
+    if (dryRun) return result;
 
-  const response = await fetch(env.TRMNL_WEBHOOK_URL, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ merge_variables: model }),
-    signal: AbortSignal.timeout(FETCH_TIMEOUT),
-  });
-  if (!response.ok) throw new Error(`TRMNL answered HTTP ${response.status}: ${(await response.text()).slice(0, 300)}`);
-  return result;
+    const response = await fetch(env.TRMNL_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ merge_variables: model }),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT),
+    });
+    if (response.ok) return result;
+    const answer = await response.text();
+    const allowed = limitFrom(response.status, answer);
+    // Only ever downward, so this ends.
+    if (!allowed || allowed >= limit) throw new Error(`TRMNL answered HTTP ${response.status}: ${answer.slice(0, 300)}`);
+    known = { limit: allowed, limit_day: today };
+  }
 }
 
 async function main([mode, flag]) {

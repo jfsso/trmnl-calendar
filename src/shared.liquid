@@ -4,6 +4,7 @@
 {% endcomment %}
 <style>
   .calendar-event { overflow-wrap: anywhere; }
+  .calendar-omitted { flex: none; height: 9999px; }
   /* A device set to the Classic fonts gets the TRMNL ones here too: Classic has no 12px
      font, and its small text comes out as tall as the medium. Only on the OG, since
      sharper screens and scaled text use Inter. */
@@ -65,6 +66,8 @@
       {% endif %}
       {% endfor %}
       {% endfor %}
+      {% comment %} Events left out of the data for its size: too tall for any column, so the engine hides and counts them. {% endcomment %}
+      {% if omitted > 0 %}{% for i in (1..omitted) %}<div class="item calendar-omitted"></div>{% endfor %}{% endif %}
     </div>
   </div>
   {% else %}
