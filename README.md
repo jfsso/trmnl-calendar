@@ -154,8 +154,11 @@ make test                          # calendar rules, JSON, server and webhook
 make screenshots                   # draws every test calendar; look at report/*.png
 make screenshots GROUP=layouts     # one group only
 make preview ICS="https://..."     # live preview on http://localhost:4567
+make report                        # the last screenshots on one page, report/test-report.html
 make readme-images                 # redraws this page's pictures in docs/
 ```
+
+GitHub Actions runs the same tests on every pull request and on `main`, and attaches that page to the run. On a pull request, a comment shows the results and links to it.
 
 The commands are thin layers over `scripts/`, and `scripts/node.sh` runs anything else in the project's Node.
 

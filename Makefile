@@ -1,7 +1,7 @@
 # "make" lists the commands. Each is a thin layer over scripts/, and needs only Docker.
 SHELL := bash
 .DEFAULT_GOAL := help
-.PHONY: help setup build login deploy server server-stop webhook preview test screenshots readme-images
+.PHONY: help setup build login deploy server server-stop webhook preview test screenshots report readme-images
 PACKAGES := node_modules/.package-lock.json
 
 help: ## List the commands
@@ -39,6 +39,9 @@ test: $(PACKAGES) ## Run the unit tests
 
 screenshots: $(PACKAGES) ## Draw every test calendar to report/; GROUP=layouts for one group
 	@scripts/screenshots.sh $(GROUP)
+
+report: ## Put the last screenshots on one page, report/test-report.html
+	@scripts/node.sh node scripts/report.js
 
 readme-images: $(PACKAGES) ## Redraw the README's pictures
 	@scripts/readme_images.sh

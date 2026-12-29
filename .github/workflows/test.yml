@@ -1,0 +1,68 @@
+# Tests every change and attaches a page with all the screenshots to the run.
+# It runs the code of pull requests, forks included, so it may only read.
+# comment.yml reports the result on the pull request.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # with pipefail, so "| tee" does not hide a failure
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The committed src/transform.js is up to date
+        run: |
+          make build
+          git diff --exit-code --stat src/transform.js || { echo '::error::Run "make build" and commit src/transform.js'; exit 1; }
+
+      # Each of these runs even if one before it failed, so the report is complete.
+      - name: Unit tests on Node 20, as on TRMNL
+        if: ${{ !cancelled() }}
+        run: mkdir -p report && make test 2>&1 | tee report/unit-20.log
+
+      - name: Unit tests on Node 24, as in the server image
+        if: ${{ !cancelled() }}
+        run: mkdir -p report && NODE=24 make test 2>&1 | tee report/unit-24.log
+
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: make screenshots
+
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: make report | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Not zipped, so the link opens the page itself. The artifact is named after the file.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          path: report/test-report.html
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: results
+          path: report/results.json
+          retention-days: 30
