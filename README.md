@@ -61,6 +61,7 @@ TRMNL_ICS_URL=https://... scripts/serve.sh   # live preview on http://localhost:
 
 - `core/`: reads ICS and builds the data. `npm run build` bundles it into `src/transform.js`; commit the result.
 - `src/`: the markup, on TRMNL Framework 3.x with its TRMNL font bundle, and the serverless plugin's settings.
+- `core/names.js`: day and month names and date patterns from Unicode CLDR, the locale database inside Node. TRMNL's Node knows English only, so the build puts the listed languages into the bundle. Add one to `BUNDLED_LOCALES`.
 - `plugins/`: settings of the polling and webhook plugins.
 - `test/scenarios.js`: the generated calendars. A new one is drawn by the screenshot tests as well.
 

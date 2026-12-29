@@ -8,8 +8,12 @@ require 'json'
 FIXTURES = File.expand_path('../../fixtures', __dir__)
 VIEWS = %w[full half_horizontal half_vertical quadrant].freeze
 OG = { device: 'og_plus' }.freeze
+# As on a device whose owner has the Classic fonts; trmnlp draws the TRMNL ones by default.
+CLASSIC = { device: { model: 'og_plus', width: 800, height: 480, bit_depth: 2,
+                      screen_classes: 'screen screen--2bit screen--ogv2 screen--md screen--fonts-classic' } }.freeze
 SCREENS = {
   'OG' => OG,
+  'OG classic fonts' => CLASSIC,
   'OG 1-bit' => { device: 'og_png' },
   'X' => { device: 'v2' },
   'X portrait' => { device: 'v2', orientation: :portrait },
@@ -33,6 +37,15 @@ def check(screen, leaks: true)
   expect(screen).to have_no_problems
   expect(screen).to have_no_leaked_text if leaks
   expect(screen).to have_no_overflow
+  # Only events at the end may be left out: none skipped in the middle, and "and N more" is right.
+  shown, more = JSON.parse(screen.evaluate(<<~JS))
+    JSON.stringify([
+      [...document.querySelectorAll('.column .item:not([data-overflow-label])')].map((item) => item.style.display !== 'none'),
+      document.querySelector('[data-overflow-label]')?.textContent.match(/\\d+/)?.[0] ?? '0',
+    ])
+  JS
+  expect(shown.drop_while { it }).to all(be(false)), 'an event was skipped'
+  expect(more.to_i).to eq(shown.count(false))
   screen.png_path
 end
 
@@ -51,6 +64,17 @@ RSpec.describe 'Calendar' do
         it("#{name}, full, #{label}") { check(trmnl.render(view: 'full', **screen, **scenario(name)), leaks: name != 'markup_in_titles') }
       end
     end
+    %w[household small_text large_text japanese japanese_small].each do |name|
+      it("#{name} looks the same with the Classic fonts") do
+        columns = [OG, CLASSIC].map do |screen|
+          drawn = trmnl.render(view: 'full', **screen, **scenario(name))
+          check(drawn)
+          drawn.evaluate("JSON.stringify([...document.querySelectorAll('.column')].map((c) => [c.innerText, c.getBoundingClientRect().height]))")
+        end
+        expect(columns.last).to eq(columns.first)
+      end
+    end
+    it('household, full, OG, dark mode') { check(trmnl.render(view: 'full', dark_mode: true, **OG, **scenario('two_calendars'))) }
   when 'layouts' # the calendars that strain a small layout
     %w[busy long_titles japanese multi_day calendar_down empty].each do |name|
       (VIEWS - ['full']).each do |view|

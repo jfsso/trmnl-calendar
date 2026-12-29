@@ -39,6 +39,34 @@ custom_fields:
   max: 8
   default: 5
   optional: true
+- keyname: text_size
+  field_type: select
+  name: Text Size
+  description: Small fits the most. Medium is easier to read, above all in Japanese and Chinese.
+  options:
+  - Small: small
+  - Medium: medium
+  - Large: large
+  default: medium
+  optional: true
+- keyname: spacing
+  field_type: select
+  name: Spacing
+  description: Space between events and days. Compact fits the most.
+  options:
+  - Compact: compact
+  - Normal: normal
+  - Relaxed: relaxed
+  default: compact
+  optional: true
+- keyname: max_lines
+  field_type: number
+  name: Max Lines
+  description: Lines an event's name may take before it is cut short with an ellipsis.
+  min: 1
+  max: 5
+  default: 2
+  optional: true
 - keyname: timezone
   field_type: string
   name: Time Zone

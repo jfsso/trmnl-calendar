@@ -35,7 +35,7 @@ before(async () => {
 });
 after(() => { host.closeAllConnections(); host.close(); });
 
-const bundle = () => vm.runInNewContext(`${readFileSync('src/transform.js', 'utf8')}; run`, { fetch, AbortSignal, Intl, TextEncoder, URL, console });
+const bundle = (intl = Intl) => vm.runInNewContext(`${readFileSync('src/transform.js', 'utf8')}; run`, { fetch, AbortSignal, Intl: intl, TextEncoder, URL, console });
 const input = (icsUrl, extra = {}) => ({
   trmnl: { user: { time_zone_iana: 'UTC', locale: 'en' }, plugin_settings: { instance_name: 'Cal', custom_fields_values: { ics_url: icsUrl, days: '5' } }, ...extra },
 });
@@ -45,6 +45,15 @@ test('serverless: the bundled transform fetches and builds the calendar', async 
   const model = plain(await bundle()(input(`${base}/one.ics`)));
   assert.equal(model.calendar.length, 5);
   assert.equal(model.title, 'Cal');
+});
+
+test('serverless: knows other languages on a Node with English only, as TRMNL\'s', async () => {
+  const { DateTimeFormat } = Intl;
+  const englishOnly = Object.create(Intl, { DateTimeFormat: { value: function English(locale, options) { return new DateTimeFormat('en-US', options); } } });
+  const ask = input(`${base}/one.ics`);
+  Object.assign(ask.trmnl.plugin_settings.custom_fields_values, { locale: 'ja-JP', date_format: '%a' });
+  const { calendar: days } = plain(await bundle(englishOnly)(ask));
+  assert.ok(days.every(({ date }) => '日月火水木金土'.includes(date)), JSON.stringify(days.map(({ date }) => date)));
 });
 
 test('settings left as in .env.sample are refused', async () => {

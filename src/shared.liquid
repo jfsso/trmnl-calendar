@@ -4,9 +4,41 @@
 {% endcomment %}
 <style>
   .calendar-event { overflow-wrap: anywhere; }
+  /* A device set to the Classic fonts gets the TRMNL ones here too: Classic has no 12px
+     font, and its small text comes out as tall as the medium. Only on the OG, since
+     sharper screens and scaled text use Inter. */
+  .screen--fonts-classic:is(.screen--og, .screen--og_png, .screen--ogv2):not([class*="screen--scale-"], [class*="screen--text-scale-"]) .calendar {
+    --label-font-family: "TRMNL16";
+    --label-font-weight: 700;
+    --label-small-font-family: "TRMNL12";
+    --label-small-font-size: 12px;
+  }
+  .calendar .group-header { margin: 0 !important; }
+  /* Kanji are taller than their lines: 3px for them inside each box, taking none outside.
+     On the item as well as its content, or the overflow engine plans without the 3px,
+     then counts them, and drops the event at the foot of a full column. */
+  .calendar .item { padding-bottom: 3px; margin: 0 0 -3px !important; }
+  .calendar .item .content { padding-bottom: 3px; margin-bottom: -3px; }
+  .calendar--compact .column { gap: 1px !important; }
+  .calendar--normal .column { gap: 4px !important; }
+  .calendar--relaxed .column { gap: 8px !important; }
+  .calendar--relaxed .item + .group-header { margin-top: 8px !important; }
+  .calendar--medium .item .label { font-weight: 400; }
+  .calendar--medium .column .label { line-height: 1.125; }
+  /* For every label, since the overflow engine adds labels of its own. */
+  .calendar--small .label {
+    font-family: var(--label-small-font-family);
+    font-size: var(--label-small-font-size);
+    font-weight: var(--label-small-font-weight);
+    line-height: calc(7 / 6); /* 14px on the OG: whole pixels keep the text sharp */
+  }
+  /* The overflow engine's own labels are dithered gray, which breaks up thin letters.
+     A day that goes on in the next column gets an outlined header, as tall as a filled one. */
+  .calendar .label--gray { color: inherit; background: none; }
+  .calendar .group-header.label--gray { padding: 0 4px; border: 1px solid currentColor; border-radius: 5px; }
 </style>
 {% template calendar %}
-<div class="layout layout--col layout--top layout--stretch">
+<div class="layout layout--col layout--top layout--stretch calendar calendar--{{ text_size | default: "medium" }} calendar--{{ spacing | default: "compact" }}">
   {% if calendar.size > 0 %}
   <div class="columns"
     data-overflow-cols="{{ cols }}"
@@ -20,14 +52,14 @@
       <div class="item">
         <div class="meta"></div>
         <div class="content">
-          <span class="label text--black calendar-event" data-clamp="{{ clamp | default: 2 }}">{{ event.summary | escape }}</span>
-          <span class="label">{{ event.start }}{% if event.end %} - {{ event.end }}{% endif %}</span>
+          <span class="label text--black calendar-event" data-clamp="{{ max_lines | default: 2 }}">{{ event.summary | escape }}</span>
+          <span class="label text--black">{{ event.start }}{% if event.end %} - {{ event.end }}{% endif %}</span>
         </div>
       </div>
       {% else %}
       <div class="item">
         <div class="content">
-          <span class="label label--underline text--black calendar-event" data-clamp="{{ clamp | default: 2 }}">{{ event.summary | escape }}</span>
+          <span class="label label--underline text--black calendar-event" data-clamp="{{ max_lines | default: 2 }}">{{ event.summary | escape }}</span>
         </div>
       </div>
       {% endif %}

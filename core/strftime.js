@@ -1,9 +1,11 @@
-// strftime over a wall value, with names and %x/%X from Intl. Python-style
-// formats keep working, e.g. "%Y-%m-%d (%a)" with ja_JP.UTF-8.
+import { namesFor } from './names.js';
+
+// strftime over a wall value. Python-style formats keep working, e.g.
+// "%Y-%m-%d (%a)" with ja_JP.UTF-8.
 export function strftime(format, wall, locale) {
   const d = new Date(wall);
   const pad = (n, width = 2, fill = '0') => String(n).padStart(width, fill);
-  const intl = (options) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(d);
+  const names = namesFor(locale);
   const hour = d.getUTCHours();
   const hour12 = hour % 12 || 12;
 
@@ -12,11 +14,11 @@ export function strftime(format, wall, locale) {
     m: () => pad(d.getUTCMonth() + 1), d: () => pad(d.getUTCDate()), e: () => pad(d.getUTCDate(), 2, ' '),
     H: () => pad(hour), I: () => pad(hour12), M: () => pad(d.getUTCMinutes()), S: () => pad(d.getUTCSeconds()),
     p: () => (hour < 12 ? 'AM' : 'PM'),
-    a: () => intl({ weekday: 'short' }), A: () => intl({ weekday: 'long' }),
-    b: () => intl({ month: 'short' }), B: () => intl({ month: 'long' }),
+    a: () => names.a[d.getUTCDay()], A: () => names.A[d.getUTCDay()],
+    b: () => names.b[d.getUTCMonth()], B: () => names.B[d.getUTCMonth()],
     j: () => pad(Math.floor((wall - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1, 3),
     F: () => strftime('%Y-%m-%d', wall, locale), R: () => strftime('%H:%M', wall, locale),
-    x: () => intl({ dateStyle: 'short' }), X: () => intl({ timeStyle: 'short' }),
+    x: () => strftime(names.x, wall, locale), X: () => strftime(names.X, wall, locale),
     '%': () => '%',
   };
   codes.h = codes.b;

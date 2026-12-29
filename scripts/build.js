@@ -2,6 +2,7 @@
 // strategy under dist/ and writes the generated calendars the tests read.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
+import { BUNDLED_LOCALES, readNames } from '../core/names.js';
 import { scenarios } from '../test/scenarios.js';
 
 const MAX_FILE = 100000; // TRMNL refuses larger plugin files
@@ -16,6 +17,7 @@ await build({
   globalName: 'calendarPlugin',
   charset: 'utf8',
   legalComments: 'none',
+  define: { BUNDLED_NAMES: JSON.stringify(Object.fromEntries(BUNDLED_LOCALES.map((locale) => [locale, readNames(locale)]))) },
   banner: { js: '// Generated from core/ by "npm run build". Bundles ical.js (MPL-2.0, https://github.com/kewisch/ical.js).' },
   footer: { js: 'function run(input) { return calendarPlugin.run(input); }' },
 });

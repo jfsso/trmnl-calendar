@@ -13,7 +13,7 @@ const build = (name, env = {}) => buildModel(
 test('the JSON keeps the shape the old template reads', () => {
   const model = build('one_event', { TRMNL_TITLE: 'Home', TRMNL_DATE_FORMAT: '%Y-%m-%d (%a)', TRMNL_UPDATED_AT_FORMAT: '%F %R' });
   assert.deepEqual(model, {
-    title: 'Home', updated_at: '2026-03-02 09:00', columns: 5,
+    title: 'Home', updated_at: '2026-03-02 09:00', columns: 5, text_size: 'medium', spacing: 'compact', max_lines: 2,
     calendar: [{ date: '2026-03-03 (Tue)', events: [{ summary: 'Dentist', start: '14:30', end: '15:15' }] }],
   });
 });
@@ -58,6 +58,24 @@ test('strftime', () => {
   assert.equal(strftime('%A %B %-d %-I:%M %p', wall, 'en-US'), 'Monday March 2 3:04 PM');
   assert.equal(strftime('%Y-%m-%d (%a)', wall, 'ja-JP'), '2026-03-02 (月)');
   assert.equal(strftime('%-H %-S %Q', Date.UTC(2026, 0, 1), 'en-US'), '0 0 %Q');
+});
+
+test('dates and times as each language writes them', () => {
+  const wall = Date.UTC(2026, 2, 4, 15, 4);
+  assert.equal(strftime('%Y-%m-%d (%a) %x %X', wall, 'ja-JP'), '2026-03-04 (水) 2026/03/04 15:04');
+  assert.equal(strftime('%b%-d日', wall, 'ja'), '3月4日');
+  assert.equal(strftime('%A, %-d. %B', wall, 'de'), 'Mittwoch, 4. März');
+  assert.equal(strftime('%x', wall, 'en-GB'), '04/03/2026');
+  assert.equal(strftime('%x', wall, 'zh-Hant-TW'), '2026/3/4');
+  assert.equal(strftime('%x %X', wall, 'en-US'), '3/4/26 3:04 PM');
+});
+
+test('choices fall back to their default and max lines stays in range', () => {
+  const read = (fields) => settingsFromTrmnl({ plugin_settings: { custom_fields_values: fields } });
+  assert.deepEqual([read({}).spacing, read({}).maxLines], ['compact', 2]);
+  assert.deepEqual([read({ spacing: 'Relaxed', max_lines: '3' }).spacing, read({ max_lines: '3' }).maxLines], ['relaxed', 3]);
+  assert.deepEqual([read({ spacing: 'huge' }).spacing, read({ max_lines: '0' }).maxLines, read({ max_lines: '99' }).maxLines], ['compact', 1, 5]);
+  assert.deepEqual([settingsFromEnv({ TRMNL_SPACING: 'normal' }).spacing, settingsFromEnv({ TRMNL_MAX_LINES: '4' }).maxLines], ['normal', 4]);
 });
 
 test('settings from the old .env and from the form fields', () => {

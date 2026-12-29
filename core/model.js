@@ -8,7 +8,7 @@ const CONTINUES = '…';
 /**
  * The merge variables every strategy sends to the templates:
  *
- *   { title, updated_at, columns, notice?, calendar: [{ date, events: [{ summary, start?, end? }] }] }
+ *   { title, updated_at, columns, text_size, spacing, max_lines, notice?, calendar: [{ date, events: [{ summary, start?, end? }] }] }
  *
  * An all-day event has no start; one without a duration has no end. "…" marks a
  * timed event that began on an earlier day or goes on to the next.
@@ -51,6 +51,9 @@ export function buildModel(feeds, settings, now = Date.now()) {
     title: settings.title,
     updated_at: strftime(settings.updatedAtFormat, zone.toWall(now), locale),
     columns: settings.columns,
+    text_size: settings.textSize,
+    spacing: settings.spacing,
+    max_lines: settings.maxLines,
     ...(problems.length > 0 && { notice: problems.join(' / ') }),
     ...(problems.length > 0 && problems.length === feeds.length && { failed: true }),
     calendar,

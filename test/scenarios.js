@@ -88,8 +88,18 @@ export const scenarios = {
     feeds: [calendar(...household, ...Array.from({ length: 2000 }, (_, i) => (
       timed(`Past event ${i}`, -1 - i, '0900', '1000', `DESCRIPTION:${'Notes nobody reads. '.repeat(18)}`))))],
   },
+  small_text: { feeds: [calendar(...household)], fields: { text_size: 'small' } },
+  large_text: { feeds: [calendar(...household)], fields: { text_size: 'large' } },
+  japanese_small: {},
+  normal_spacing: { feeds: [calendar(...household)], fields: { spacing: 'normal' } },
+  relaxed_spacing: { feeds: [calendar(...household)], fields: { spacing: 'relaxed' } },
+  one_line: {},
+  four_lines: {},
   twelve_hour: {
     feeds: [calendar(...household)],
     fields: { time_format: '%-I:%M %p', date_format: '%A, %B %-d', columns: '3' },
   },
 };
+scenarios.japanese_small = { ...scenarios.japanese, fields: { ...scenarios.japanese.fields, text_size: 'small' } };
+scenarios.one_line = { ...scenarios.long_titles, fields: { ...scenarios.long_titles.fields, max_lines: '1' } };
+scenarios.four_lines = { ...scenarios.long_titles, fields: { ...scenarios.long_titles.fields, max_lines: '4' } };
