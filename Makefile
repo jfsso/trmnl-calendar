@@ -1,7 +1,7 @@
 # "make" lists the commands. Each is a thin layer over scripts/, and needs only Docker.
 SHELL := bash
 .DEFAULT_GOAL := help
-.PHONY: help setup build login deploy server server-stop webhook preview test screenshots report readme-images
+.PHONY: help setup build login deploy server server-stop webhook preview lint test screenshots report readme-images
 PACKAGES := node_modules/.package-lock.json
 
 help: ## List the commands
@@ -33,6 +33,9 @@ webhook: ## Webhook: post the events once; DRY=1 only prints them
 
 preview: ## Show the plugin on http://localhost:4567: ICS="https://..."
 	@TRMNL_ICS_URL="$${ICS:-$$TRMNL_ICS_URL}" scripts/serve.sh
+
+lint: $(PACKAGES) ## Check the plugins against TRMNL's guidelines
+	@scripts/lint.sh
 
 test: $(PACKAGES) ## Run the unit tests
 	@scripts/node.sh npm test

@@ -8,6 +8,12 @@ dark_mode: 'no'
 framework_version: latest
 refresh_interval: 60
 custom_fields:
+- keyname: about
+  field_type: author_bio
+  name: About This Plugin
+  description: "Shows the coming events of your ICS calendars as days in columns. Your own computer posts the events; see GitHub for how to set it up."
+  category: calendar
+  github_url: https://github.com/jfsso/trmnl-calendar
 - keyname: webhook_url
   field_type: copyable_webhook_url
   name: Webhook URL

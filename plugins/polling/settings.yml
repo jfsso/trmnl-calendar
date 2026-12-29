@@ -11,6 +11,12 @@ polling_url: "{{ server_url }}"
 polling_headers: "Authorization: Bearer {{ auth_key }}"
 refresh_interval: 60
 custom_fields:
+- keyname: about
+  field_type: author_bio
+  name: About This Plugin
+  description: "Shows the coming events of your ICS calendars as days in columns. The events come from a small server that you run; see GitHub for how to set it up."
+  category: calendar
+  github_url: https://github.com/jfsso/trmnl-calendar
 - keyname: server_url
   field_type: url
   name: Server URL

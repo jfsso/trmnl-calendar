@@ -1,7 +1,8 @@
 // Puts the results under report/ on one page that needs no other file, screenshots included:
 //   report/test-report.html
 //   report/results.json      the counts, for the comment on a pull request
-// It reads <group>/report.json for the screenshots and unit-<node>.log for the unit tests.
+// It reads <group>/report.json for the screenshots and unit-<node>.log for the unit tests,
+// and lint.log.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -18,7 +19,12 @@ const unit = logs.filter((name) => name.startsWith('unit-')).map((name) => {
   const total = count('tests');
   return { name: `Unit tests, Node ${name.slice(5)}`, total: total ? Number(total) : null, failed: Number(count('fail') ?? 0), log };
 });
-const drawn = logs.filter((name) => !name.startsWith('unit-')).map((name) => {
+const lint = logs.filter((name) => name === 'lint').map((name) => {
+  const log = strip(read(`report/${name}.log`));
+  const results = [...log.matchAll(/^(not )?ok \w+$/gm)];
+  return { name: 'TRMNL guidelines', total: /^lint finished$/m.test(log) ? results.length : null, failed: results.filter(([, not]) => not).length, log };
+});
+const drawn = logs.filter((name) => name !== 'lint' && !name.startsWith('unit-')).map((name) => {
   const log = strip(read(`report/${name}.log`));
   const finished = /^\d+ examples?, \d+ failures?/m.test(log) && existsSync(`report/${name}/report.json`);
   const examples = finished ? JSON.parse(read(`report/${name}/report.json`)).examples : [];
@@ -38,10 +44,11 @@ ${examples.map((example) => `<figure><figcaption${example.status === 'failed' ? 
 ${example.message ? `<pre>${escape(strip(example.message))}</pre>` : ''}${(example.screens ?? []).map((screen) => picture(id, screen)).join('\n')}</figure>`).join('\n')}
 </div>`).join('\n');
 
-const suites = [...unit, ...drawn];
+const texts = [...lint, ...unit];
+const suites = [...texts, ...drawn];
 const outcome = ({ total, failed }) => (total === null ? 'did not finish' : failed ? `${failed} of ${total} failed` : `${total} passed`);
 const good = ({ total, failed }) => total !== null && failed === 0;
-const failedUnits = unit.filter((suite) => !good(suite)).map(({ name, log }) => `<h2>${escape(name)}</h2><pre>${escape(log.slice(-8000))}</pre>`).join('\n');
+const failedTexts = texts.filter((suite) => !good(suite)).map(({ name, log }) => `<h2>${escape(name)}</h2><pre>${escape(log.slice(-8000))}</pre>`).join('\n');
 
 writeFileSync('report/test-report.html', `<!DOCTYPE html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>trmnl-calendar test report</title>
@@ -53,7 +60,7 @@ figure { margin: 0; min-width: 0; } img { display: block; max-width: 100%; heigh
 </style>
 <h1>Test report</h1>
 <table>${suites.map((suite) => `<tr><td>${suite.id ? `<a href="#${escape(suite.id)}">${escape(suite.name)}</a>` : escape(suite.name)}</td><td${good(suite) ? '' : ' class="bad"'}>${outcome(suite)}</td></tr>`).join('\n')}</table>
-${failedUnits}
+${failedTexts}
 ${sections}
 </html>
 `);

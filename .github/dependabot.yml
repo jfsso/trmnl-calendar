@@ -1,0 +1,13 @@
+# The workflows pin their actions to exact commits; this opens a pull request to update them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Leaves a week for problems with a new release to come out.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

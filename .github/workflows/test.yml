@@ -35,6 +35,10 @@ jobs:
           git diff --exit-code --stat src/transform.js || { echo '::error::Run "make build" and commit src/transform.js'; exit 1; }
 
       # Each of these runs even if one before it failed, so the report is complete.
+      - name: TRMNL's guidelines
+        if: ${{ !cancelled() }}
+        run: mkdir -p report && make lint 2>&1 | tee report/lint.log
+
       - name: Unit tests on Node 20, as on TRMNL
         if: ${{ !cancelled() }}
         run: mkdir -p report && make test 2>&1 | tee report/unit-20.log

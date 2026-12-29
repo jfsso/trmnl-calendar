@@ -12,6 +12,12 @@ polling_url: ''
 polling_headers: ''
 refresh_interval: 60
 custom_fields:
+- keyname: about
+  field_type: author_bio
+  name: About This Plugin
+  description: "Shows the coming events of your ICS calendars (Google, iCloud, Outlook, Nextcloud, ...) as days in columns."
+  category: calendar
+  github_url: https://github.com/jfsso/trmnl-calendar
 - keyname: ics_url
   field_type: text
   rows: 3
