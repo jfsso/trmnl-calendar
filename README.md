@@ -1,25 +1,73 @@
 # Calendar plugin for TRMNL
 
-A TRMNL plugin that fetches an ICS calendar and display events in a multi-column list format.
+Shows the coming events of one or more ICS calendars (Google, iCloud, Outlook, Nextcloud, ...) as days in columns, on every TRMNL layout and screen size.
 
 ![screenshot](sample.jpg)
 
-## Setup
-1. At TRMNL, add a new Private Plugin
-2. Choose strategy "Webhook", save the Plugin and copy "Webhook URL"
-3. Click "Edit Markup" and populate it with the content of `template.html` file in this directory
-4. Create `.env` file in this directory with the following content. Edit configuration as needed.
-```
-TRMNL_TITLE="<title to display in title bar>"
-TRMNL_WEBHOOK_URL=<your Webhook URL>
-TRMNL_ICS_URL=<your calendar ICS url(s) seperated by a comma (,)>
-TRMNL_DAYS=30 # number of days to display
-TRMNL_TZ="<your timezone>" # example: America/Los_Angeles
-TRMNL_NUMBER_COLUMNS=5
-#TRMNL_DATE_FORMAT="%x (%a)" # example:"%Y-%m-%d (%a)"
-#TRMNL_TIME_FORMAT="%H:%M"
-#TRMNL_UPDATED_AT_FORMAT="%x %X"
-#TRMNL_LOCALE="en_US.UTF-8"
-```
-5. Run `main.py`
+## Pick a strategy
 
+All three draw the same screens from the same code in `core/`.
+
+| | Who downloads the calendar | You run | Upload |
+|---|---|---|---|
+| **Serverless** (recommended) | TRMNL, in `src/transform.js` | nothing | `dist/serverless` |
+| **Polling** | your server; TRMNL asks it for JSON | a small web server TRMNL can reach | `dist/polling` |
+| **Webhook** | your computer, which posts to TRMNL | a scheduled command | `dist/webhook` |
+
+Use Polling or Webhook when TRMNL cannot reach the calendar, or should not be given its secret link.
+
+**Why not JavaScript on the page (strategy "None")?** The browser that draws the screen may only read another site's file if that site allows it (CORS), and Google Calendar does not. A TRMNL serverless transform has no such rule. TRMNL runs transforms for Polling and Webhook plugins only, so the serverless plugin is a Polling plugin with an empty URL.
+
+### Serverless
+
+Upload it, then paste the ICS link into the plugin's settings. TRMNL allows 5 seconds and 128 MB: a 670 kB calendar with 1,900 events takes about 0.5 seconds and 109 MB.
+
+### Polling
+
+```sh
+docker build -f server/Dockerfile -t trmnl-calendar-server .
+docker run -p 5000:5000 -v "$PWD/.env:/env:ro" trmnl-calendar-server node --env-file=/env server/index.js server
+```
+
+It answers `GET /calendar` with `Authorization: Bearer <AUTH_KEY>`. Enter the address and the key in the plugin's settings.
+
+### Webhook
+
+```sh
+docker run --rm -v "$PWD/.env:/env:ro" trmnl-calendar-server node --env-file=/env server/index.js webhook
+```
+
+Add `--dry-run` to print the data without posting. TRMNL takes 5 kB, or 10 kB with TRMNL+ (`TRMNL_PLUS=true`), up to 12 times an hour. The furthest events are left out to fit.
+
+### `.env` for the server and the webhook
+
+```sh
+cp .env.sample .env
+```
+
+Replace every `REPLACE_ME`; neither one starts until the settings it needs are filled in. The sample explains each setting and lists the optional ones.
+
+## Development
+
+Only Docker is needed. Everything stays in this folder.
+
+```sh
+scripts/setup.sh              # bin/trmnlp and the JS packages
+scripts/node.sh npm test      # calendar rules, JSON, server and webhook
+scripts/screenshots.sh        # draws every test calendar; look at report/*.png
+scripts/screenshots.sh layouts     # one group only
+TRMNL_ICS_URL=https://... scripts/serve.sh   # live preview on http://localhost:4567
+```
+
+- `core/`: reads ICS and builds the data. `npm run build` bundles it into `src/transform.js`; commit the result.
+- `src/`: the markup, on TRMNL Framework 3.x with its TRMNL font bundle, and the serverless plugin's settings.
+- `plugins/`: settings of the polling and webhook plugins.
+- `test/scenarios.js`: the generated calendars. A new one is drawn by the screenshot tests as well.
+
+To upload, run `scripts/node.sh npm run build`, then in `dist/<strategy>`: `../../bin/trmnlp login` once, and `../../bin/trmnlp push`. That creates a new plugin.
+
+To update plugins you already have, give their ids before building:
+
+```sh
+cp .env.dev.sample .env.dev
+```

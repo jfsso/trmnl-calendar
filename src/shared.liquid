@@ -1,0 +1,51 @@
+{% comment %}
+  One calendar for every layout. The Framework's overflow engine flows the days
+  into columns, repeats a day's header when it spills, and counts what is hidden.
+{% endcomment %}
+<style>
+  .calendar-event { overflow-wrap: anywhere; }
+</style>
+{% template calendar %}
+<div class="layout layout--col layout--top layout--stretch">
+  {% if calendar.size > 0 %}
+  <div class="columns"
+    data-overflow-cols="{{ cols }}"
+    data-overflow-cols-portrait="{{ cols_portrait | default: cols }}"
+    data-overflow-counter="true">
+    <div class="column">
+      {% for day in calendar %}
+      <span class="label label--filled group-header" data-group-header="true">{{ day.date | escape }}</span>
+      {% for event in day.events %}
+      {% if event.start %}
+      <div class="item">
+        <div class="meta"></div>
+        <div class="content">
+          <span class="label text--black calendar-event" data-clamp="{{ clamp | default: 2 }}">{{ event.summary | escape }}</span>
+          <span class="label">{{ event.start }}{% if event.end %} - {{ event.end }}{% endif %}</span>
+        </div>
+      </div>
+      {% else %}
+      <div class="item">
+        <div class="content">
+          <span class="label label--underline text--black calendar-event" data-clamp="{{ clamp | default: 2 }}">{{ event.summary | escape }}</span>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="flex flex--col flex--center h--full">
+    <span class="title text--center">{% if failed %}Calendar unavailable{% else %}No upcoming events{% endif %}</span>
+    {% if failed and notice %}<span class="description text--center">{{ notice | escape }}</span>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="title_bar">
+  <img class="image image--adaptive" src="https://trmnl.com/images/plugins/trmnl--render.svg" />
+  <span class="title">{{ title | default: "Calendar" | escape }}</span>
+  <span class="instance">{% if notice and calendar.size > 0 %}{{ notice | escape }}{% else %}{{ updated_at }}{% endif %}</span>
+</div>
+{% endtemplate %}

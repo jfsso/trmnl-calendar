@@ -1,0 +1,22 @@
+---
+# TRMNL asks your server/index.js for the finished JSON.
+strategy: polling
+name: Calendar (server)
+description: Events from your calendar server
+no_screen_padding: 'no'
+dark_mode: 'no'
+framework_version: latest
+polling_verb: get
+polling_url: "{{ server_url }}"
+polling_headers: "Authorization: Bearer {{ auth_key }}"
+refresh_interval: 60
+custom_fields:
+- keyname: server_url
+  field_type: url
+  name: Server URL
+  description: Address of the server's /calendar endpoint.
+  placeholder: https://calendar.example.com/calendar
+- keyname: auth_key
+  field_type: password
+  name: Auth Key
+  description: The server's AUTH_KEY.

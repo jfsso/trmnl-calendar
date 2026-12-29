@@ -1,0 +1,14 @@
+---
+# "node server/index.js webhook" posts the finished JSON to TRMNL.
+strategy: webhook
+name: Calendar (webhook)
+description: Events posted by your own computer
+no_screen_padding: 'no'
+dark_mode: 'no'
+framework_version: latest
+refresh_interval: 60
+custom_fields:
+- keyname: webhook_url
+  field_type: copyable_webhook_url
+  name: Webhook URL
+  description: Set this as TRMNL_WEBHOOK_URL where the sender runs.

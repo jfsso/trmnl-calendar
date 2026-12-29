@@ -1,0 +1,20 @@
+{
+  "name": "trmnl-calendar",
+  "version": "2.0.0",
+  "private": true,
+  "description": "ICS calendar plugin for TRMNL",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test test/*.test.js",
+    "server": "node server/index.js server",
+    "webhook": "node server/index.js webhook"
+  },
+  "dependencies": {
+    "ical.js": "2.2.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

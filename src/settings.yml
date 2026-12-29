@@ -1,0 +1,65 @@
+---
+# TRMNL runs src/transform.js, which downloads the ICS itself. TRMNL runs transforms for the
+# Polling and Webhook strategies only, so this is Polling with no URL.
+strategy: polling
+name: Calendar (ICS)
+description: Upcoming events from ICS calendars
+no_screen_padding: 'no'
+dark_mode: 'no'
+framework_version: latest
+polling_verb: get
+polling_url: ''
+polling_headers: ''
+refresh_interval: 60
+custom_fields:
+- keyname: ics_url
+  field_type: text
+  rows: 3
+  name: Calendar ICS URLs
+  description: One per line. Google Calendar calls it "Secret address in iCal format".
+  placeholder: https://calendar.google.com/calendar/ical/.../basic.ics
+- keyname: title
+  field_type: string
+  name: Title
+  description: Shown in the title bar. Defaults to the plugin's name.
+  optional: true
+- keyname: days
+  field_type: number
+  name: Days
+  description: How many days ahead to look.
+  min: 1
+  max: 366
+  default: 30
+  optional: true
+- keyname: columns
+  field_type: number
+  name: Columns
+  description: Columns on the full and half horizontal layouts.
+  min: 1
+  max: 8
+  default: 5
+  optional: true
+- keyname: timezone
+  field_type: string
+  name: Time Zone
+  description: Defaults to your account's time zone.
+  placeholder: America/Los_Angeles
+  optional: true
+- keyname: locale
+  field_type: string
+  name: Language
+  description: Language of day and month names. Defaults to your account's language.
+  placeholder: ja-JP
+  optional: true
+- keyname: date_format
+  field_type: string
+  name: Date Format
+  description: A strftime format. The default follows the language.
+  placeholder: "%Y-%m-%d (%a)"
+  optional: true
+- keyname: time_format
+  field_type: string
+  name: Time Format
+  placeholder: "%H:%M"
+  description: A strftime format. Use %-I:%M %p for a 12-hour clock.
+  optional: true
