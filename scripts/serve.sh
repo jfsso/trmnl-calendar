@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Live preview of the serverless plugin on http://localhost:4567 (this computer only).
-#   TRMNL_ICS_URL=https://... scripts/serve.sh
+#   make preview ICS="https://..."
 cd "$(dirname "$0")/.." || exit 1
-: "${TRMNL_ICS_URL:?Set TRMNL_ICS_URL to a calendar link}"
+if [ -z "${TRMNL_ICS_URL:-}" ]; then echo 'Give it a calendar link: make preview ICS="https://..."' >&2; exit 1; fi
 export TRMNL_ICS_URL
 # trmnlp needs a .trmnlp.yml and saves the preview's form in it, so it gets a throwaway one.
 config=$(mktemp) || exit 1

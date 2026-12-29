@@ -21,72 +21,155 @@ Shows the coming events of one or more ICS calendars (Google, iCloud, Outlook, N
   </tr>
 </table>
 
+## AI warning
+
+The code, the tests and the documentation, this README included, are almost completely written by Claude (Opus 5.6). I decide what it does, review the changes and use it on my own TRMNL, but you've been warned. If projects using AI make you scared, please skip this one.
+
 ## Pick a strategy
 
-All three draw the same screens from the same code in `core/`.
+All three draw the same screens.
 
-| | Who downloads the calendar | You run | Upload |
-|---|---|---|---|
-| **Serverless** (recommended) | TRMNL, in `src/transform.js` | nothing | `dist/serverless` |
-| **Polling** | your server; TRMNL asks it for JSON | a small web server TRMNL can reach | `dist/polling` |
-| **Webhook** | your computer, which posts to TRMNL | a scheduled command | `dist/webhook` |
+| | Who downloads the calendar | You run |
+|---|---|---|
+| [**Serverless**](#serverless) (recommended) | TRMNL | nothing |
+| [**Polling**](#polling) | your server; TRMNL asks it for the events | a small web server TRMNL can reach |
+| [**Webhook**](#webhook) | your computer, which posts the events to TRMNL | a scheduled command |
 
-Use Polling or Webhook when TRMNL cannot reach the calendar, or should not be given its secret link.
+Use Polling or Webhook when TRMNL cannot reach the calendar, or should not be given its secret link. Webhook needs no address of your own on the internet.
 
-**Why not JavaScript on the page (strategy "None")?** The browser that draws the screen may only read another site's file if that site allows it (CORS), and Google Calendar does not. A TRMNL serverless transform has no such rule. TRMNL runs transforms for Polling and Webhook plugins only, so the serverless plugin is a Polling plugin with an empty URL.
+## Deploy
 
-### Serverless
+You need:
 
-Upload it, then paste the ICS link into the plugin's settings. TRMNL allows 5 seconds and 128 MB: a 670 kB calendar with 1,900 events takes about 0.5 seconds and 109 MB.
+- [Docker](https://docs.docker.com/get-docker/), Git, Bash and Make. On Windows, use WSL.
+- A TRMNL device with the [Developer edition](https://help.trmnl.com/en/articles/12410549-developer-edition), or a BYOD license, for private plugins and the API key.
+- [trmnlp](https://github.com/usetrmnl/trmnlp), TRMNL's tool for uploading plugins. If it is not on your `PATH`, `make setup` puts a copy in `bin/`, which runs through Docker. A copy in `bin/` is used first.
+- The ICS link of your calendar. In Google Calendar: the calendar's settings, *Integrate calendar*, *Secret address in iCal format*. Anyone with this link can read the calendar.
 
-### Polling
-
-```sh
-docker build -f server/Dockerfile -t trmnl-calendar-server .
-docker run -p 5000:5000 -v "$PWD/.env:/env:ro" trmnl-calendar-server node --env-file=/env server/index.js server
-```
-
-It answers `GET /calendar` with `Authorization: Bearer <AUTH_KEY>`. Enter the address and the key in the plugin's settings.
-
-### Webhook
+### 1. Upload the plugin
 
 ```sh
-docker run --rm -v "$PWD/.env:/env:ro" trmnl-calendar-server node --env-file=/env server/index.js webhook
+git clone https://github.com/jfsso/trmnl-calendar.git
+cd trmnl-calendar
+make setup
+make deploy STRATEGY=serverless PLUGIN_ID=new     # or polling, or webhook
 ```
 
-Add `--dry-run` to print the data without posting. TRMNL takes 5 kB, or 10 kB with TRMNL+, and says which only when it refuses a post. So 10 kB is tried first, then again at the limit TRMNL names. That limit is stored with the data and checked again after a week, so an upgrade to TRMNL+ is noticed by itself. The furthest events are left out to fit. It takes 12 posts an hour (30 with TRMNL+), so every 15 minutes is often enough.
+The first time, it asks for an API key. Create one in [your TRMNL account](https://trmnl.com/account), under *Account API keys*, and allow it `read`, `content` and `profile`.
 
-### `.env` for the server and the webhook
+`PLUGIN_ID=new` makes a new plugin and prints its address, `https://trmnl.com/plugin_settings/<number>/edit`. Open it for the next step. To upload to a plugin you already have, give its number instead: `PLUGIN_ID=<number>`.
+
+The new number is saved in `.env.dev`, so you can leave `PLUGIN_ID` out from then on. You can also fill in that file yourself: `cp .env.dev.sample .env.dev`.
+
+### 2. Set up your strategy
+
+#### Serverless
+
+In the plugin's settings on TRMNL, paste the ICS link into **Calendar ICS URLs** (one per line for several calendars) and save. The other fields are optional.
+
+#### Polling
+
+1. Fill in `.env`; see [Settings in `.env`](#settings-in-env). This strategy needs `TRMNL_ICS_URL`, `TRMNL_TZ` and `AUTH_KEY`.
+
+2. Start the server. It listens on this computer only; `PORT=` picks another port than 5000.
+
+   ```sh
+   make server
+   ```
+
+3. Check it. This prints the events as JSON:
+
+   ```sh
+   curl -H "Authorization: Bearer <your AUTH_KEY>" http://localhost:5000/calendar
+   ```
+
+4. Give it a public HTTPS address, with a reverse proxy (such as Caddy or nginx) or a tunnel to it. TRMNL has to reach it from the internet.
+
+5. In the plugin's settings on TRMNL, set **Server URL** to that address with `/calendar` at the end, and **Auth Key** to your `AUTH_KEY`. Save.
+
+After a change to `.env`, run `make server` again. `make server-stop` stops it.
+
+#### Webhook
+
+1. In the plugin's settings on TRMNL, copy the **Webhook URL**.
+
+2. Fill in `.env`; see [Settings in `.env`](#settings-in-env). This strategy needs `TRMNL_ICS_URL`, `TRMNL_TZ` and `TRMNL_WEBHOOK_URL`.
+
+3. Look at the data first, then post it:
+
+   ```sh
+   make webhook DRY=1     # only prints it
+   make webhook
+   ```
+
+4. Post it regularly. For every 15 minutes, add this line with `crontab -e`, with the full path of your folder:
+
+   ```
+   */15 * * * * docker run --rm -v "/path/to/trmnl-calendar/.env:/env:ro" trmnl-calendar-server node --env-file=/env server/index.js webhook
+   ```
+
+TRMNL takes 12 posts an hour, or 30 with TRMNL+.
+
+### 3. Show it on your device
+
+Add the plugin to your device's [playlist](https://trmnl.com/playlists). For Serverless and Polling, **Force Refresh** in the plugin's settings draws it right away. For Webhook, run `make webhook` again.
+
+### Settings in `.env`
+
+For Polling and Webhook only; the serverless plugin has these as fields on TRMNL.
 
 ```sh
 cp .env.sample .env
 ```
 
-Replace every `REPLACE_ME`; neither one starts until the settings it needs are filled in. The sample explains each setting and lists the optional ones.
+Replace every `REPLACE_ME` your strategy needs; it does not start until then. The sample explains each setting and lists the optional ones, such as the title, language, text size and spacing.
+
+### Update
+
+```sh
+git pull
+make deploy STRATEGY=serverless     # or polling, or webhook; PLUGIN_ID=<number> if it is not in .env.dev
+make server                         # Polling only
+make webhook                        # Webhook only
+```
+
+An upload keeps the values in the plugin's fields, but sets its name and refresh interval back to those in the files. For a name of your own, add `PLUGIN_NAME="My calendar"`, or set `TRMNL_NAME_...` in `.env.dev`.
+
+## How it works
+
+All three draw the same screens from the same code in `core/`.
+
+- **Serverless:** `src/transform.js` runs on TRMNL, within 5 seconds and 128 MB. A 670 kB calendar with 1,900 events takes about 0.5 seconds and 109 MB.
+- **Polling:** the server answers `GET /calendar` with `Authorization: Bearer <AUTH_KEY>`. If one calendar cannot be reached, a notice says so and the others are shown; if none can, it sends the last good events with the notice.
+- **Webhook:** TRMNL takes 5 kB, or 10 kB with TRMNL+, and says which only when it refuses a post. So 10 kB is tried first, then again at the limit TRMNL names. That limit is stored with the data and checked again after a week, so an upgrade to TRMNL+ is noticed by itself. The furthest events are left out to fit.
+
+**Why not JavaScript on the page (strategy "None")?** The browser that draws the screen may only read another site's file if that site allows it (CORS), and Google Calendar does not. A TRMNL serverless transform has no such rule. TRMNL runs transforms for Polling and Webhook plugins only, so the serverless plugin is a Polling plugin with an empty URL.
 
 ## Development
 
-Only Docker is needed. Everything stays in this folder.
+Only Docker and Make are needed. Everything stays in this folder. `make` lists all the commands; these are for working on the plugin:
 
 ```sh
-scripts/setup.sh              # bin/trmnlp and the JS packages
-scripts/node.sh npm test      # calendar rules, JSON, server and webhook
-scripts/screenshots.sh        # draws every test calendar; look at report/*.png
-scripts/screenshots.sh layouts     # one group only
-scripts/readme_images.sh      # redraws this page's pictures in docs/
-TRMNL_ICS_URL=https://... scripts/serve.sh   # live preview on http://localhost:4567
+make test                          # calendar rules, JSON, server and webhook
+make screenshots                   # draws every test calendar; look at report/*.png
+make screenshots GROUP=layouts     # one group only
+make preview ICS="https://..."     # live preview on http://localhost:4567
+make readme-images                 # redraws this page's pictures in docs/
 ```
 
-- `core/`: reads ICS and builds the data. `npm run build` bundles it into `src/transform.js`; commit the result.
+The commands are thin layers over `scripts/`, and `scripts/node.sh` runs anything else in the project's Node.
+
+- `core/`: reads ICS and builds the data. `make build` bundles it into `src/transform.js`; commit the result.
 - `src/`: the markup, on TRMNL Framework 3.x with its TRMNL font bundle, and the serverless plugin's settings.
 - `core/names.js`: day and month names and date patterns from Unicode CLDR, the locale database inside Node. TRMNL's Node knows English only, so the build puts the listed languages into the bundle. Add one to `BUNDLED_LOCALES`.
 - `plugins/`: settings of the polling and webhook plugins.
 - `test/scenarios.js`: the generated calendars. A new one is drawn by the screenshot tests as well.
 
-To upload, run `scripts/node.sh npm run build`, then in `dist/<strategy>`: `../../bin/trmnlp login` once, and `../../bin/trmnlp push`. That creates a new plugin.
+## License
 
-To update plugins you already have, give their ids before building:
+MIT; see [LICENSE](LICENSE).
 
-```sh
-cp .env.dev.sample .env.dev
-```
+The built `src/transform.js` also contains two works under their own licenses, which apply to copies of that file but not to the rest of this project:
+
+- [ical.js](https://github.com/kewisch/ical.js), unmodified: [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/).
+- Day and month names from [Unicode CLDR](https://cldr.unicode.org), Copyright © 1991-2026 Unicode, Inc.: [Unicode License v3](https://www.unicode.org/license.txt).

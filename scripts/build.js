@@ -6,6 +6,7 @@ import { BUNDLED_LOCALES, readNames } from '../core/names.js';
 import { scenarios } from '../test/scenarios.js';
 
 const MAX_FILE = 100000; // TRMNL refuses larger plugin files
+const { version } = JSON.parse(readFileSync('node_modules/ical.js/package.json', 'utf8'));
 
 await build({
   entryPoints: ['core/transform.js'],
@@ -18,7 +19,11 @@ await build({
   charset: 'utf8',
   legalComments: 'none',
   define: { BUNDLED_NAMES: JSON.stringify(Object.fromEntries(BUNDLED_LOCALES.map((locale) => [locale, readNames(locale)]))) },
-  banner: { js: '// Generated from core/ by "npm run build". Bundles ical.js (MPL-2.0, https://github.com/kewisch/ical.js).' },
+  banner: {
+    js: `// Generated from core/ by "make build". Contains, under their own licenses:
+// ical.js ${version}, MPL-2.0 (https://mozilla.org/MPL/2.0/), source: https://github.com/kewisch/ical.js/tree/v${version}
+// Names from Unicode CLDR, Copyright Unicode, Inc., Unicode-3.0 (https://www.unicode.org/license.txt)`,
+  },
   footer: { js: 'function run(input) { return calendarPlugin.run(input); }' },
 });
 const size = readFileSync('src/transform.js').length;
@@ -27,14 +32,6 @@ console.log(`src/transform.js: ${size} bytes`);
 
 // Files are written over the last build's; nothing is deleted.
 const views = ['full', 'half_horizontal', 'half_vertical', 'quadrant', 'shared'].map((name) => `${name}.liquid`);
-// Your own plugins' ids and names, to update them instead of making new ones.
-let dev = {};
-try {
-  dev = Object.fromEntries([...readFileSync('.env.dev', 'utf8').matchAll(/^TRMNL_((?:ID|NAME)_\w+)=(.+)$/gm)].map(([, k, v]) => [k, v]));
-} catch { /* optional */ }
-for (const [key, value] of Object.entries(dev)) {
-  if (value.includes('REPLACE_ME')) throw new Error(`Set TRMNL_${key} in .env.dev, or delete its line`);
-}
 
 for (const [strategy, files] of Object.entries({
   serverless: ['src/settings.yml', 'src/transform.js'],
@@ -45,12 +42,6 @@ for (const [strategy, files] of Object.entries({
   mkdirSync(out, { recursive: true });
   for (const view of views) cpSync(`src/${view}`, `${out}/${view}`);
   for (const file of files) cpSync(file, `${out}/${file.split('/').pop()}`);
-  const id = dev[`ID_${strategy.toUpperCase()}`];
-  const name = dev[`NAME_${strategy.toUpperCase()}`];
-  let settings = readFileSync(`${out}/settings.yml`, 'utf8');
-  if (name) settings = settings.replace(/^name: .*$/m, () => `name: ${name}`);
-  if (id) settings += `id: ${id}\n`;
-  writeFileSync(`${out}/settings.yml`, settings);
   writeFileSync(`dist/${strategy}/.trmnlp.yml`, '---\ntime_zone: America/Los_Angeles\n');
 }
 
