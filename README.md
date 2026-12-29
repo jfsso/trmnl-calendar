@@ -2,7 +2,24 @@
 
 Shows the coming events of one or more ICS calendars (Google, iCloud, Outlook, Nextcloud, ...) as days in columns, on every TRMNL layout and screen size.
 
-![screenshot](sample.jpg)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/full-medium-compact.png" alt="Full, medium text, compact spacing (the defaults)"><br><sub>Full, medium text, compact spacing (the defaults)</sub></td>
+    <td width="50%"><img src="docs/full-small-compact.png" alt="Full, small text, compact spacing"><br><sub>Full, small text, compact spacing</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/full-large-normal.png" alt="Full, large text, normal spacing"><br><sub>Full, large text, normal spacing</sub></td>
+    <td width="50%"><img src="docs/full-medium-relaxed.png" alt="Full, medium text, relaxed spacing"><br><sub>Full, medium text, relaxed spacing</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/half-horizontal.png" alt="Half horizontal: medium compact, and small normal"><br><sub>Half horizontal: medium compact, and small normal</sub></td>
+    <td width="50%"><img src="docs/half-vertical-quadrants.png" alt="Half vertical, medium normal; quadrants, small compact and medium compact"><br><sub>Half vertical, medium normal; quadrants, small compact and medium compact</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/full-japanese.png" alt="Japanese, medium text, normal spacing"><br><sub>Japanese, medium text, normal spacing</sub></td>
+    <td width="50%"><img src="docs/full-dark.png" alt="Dark mode, small text, normal spacing"><br><sub>Dark mode, small text, normal spacing</sub></td>
+  </tr>
+</table>
 
 ## Pick a strategy
 
@@ -56,6 +73,7 @@ scripts/setup.sh              # bin/trmnlp and the JS packages
 scripts/node.sh npm test      # calendar rules, JSON, server and webhook
 scripts/screenshots.sh        # draws every test calendar; look at report/*.png
 scripts/screenshots.sh layouts     # one group only
+scripts/readme_images.sh      # redraws this page's pictures in docs/
 TRMNL_ICS_URL=https://... scripts/serve.sh   # live preview on http://localhost:4567
 ```
 

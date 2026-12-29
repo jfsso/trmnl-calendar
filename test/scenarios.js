@@ -33,7 +33,48 @@ const household = [
   timed('Dinner with Family', 5, '1700', '2000'),
 ];
 
+// The README's pictures: busy enough to fill a screen.
+const sample = {
+  feeds: [calendar(
+    timed('Gym', 0, '1800', '1900', 'RRULE:FREQ=WEEKLY;BYDAY=MO,FR'),
+    timed('Morning Yoga', 1, '0700', '0800', 'RRULE:FREQ=WEEKLY'),
+    allDay('Garbage Collection', 2, 1, 'RRULE:FREQ=WEEKLY'),
+    timed('Piano Lesson', 2, '1600', '1700', 'RRULE:FREQ=WEEKLY'),
+    timed('Dentist', 3, '1430', '1515'),
+    timed('Soccer Practice', 5, '0930', '1100', 'RRULE:FREQ=WEEKLY'),
+    timed('Dinner with Grandma', 5, '1700', '2000'),
+    timed('Farmers Market', 6, '1000', '1130', 'RRULE:FREQ=WEEKLY;INTERVAL=2'),
+    timed('Parent-Teacher Conference', 8, '1530', '1600'),
+    timed('Book Club', 10, '1900', '2100', 'RRULE:FREQ=WEEKLY;INTERVAL=2'),
+    allDay("Mia's Birthday", 12),
+    allDay("St. Patrick's Day", 15),
+    timed('Car Service', 17, '0800', '0900'),
+    allDay('Spring Break', 21, 5),
+    timed('Flight to Chicago', 21, '0915', '1340'),
+    timed('Jazz Concert', 26, '2000', '2230'),
+    allDay('Library Books Due', 29),
+    allDay('Easter Sunday', 34),
+  )],
+  fields: { days: '60', date_format: '%a, %b %-d' },
+};
+const sampleJapanese = {
+  feeds: [calendar(
+    allDay('燃えるゴミ', 0, 1, 'RRULE:FREQ=WEEKLY;BYDAY=MO,TH'),
+    timed('歯医者の予約', 1, '1430', '1515'),
+    timed('ピアノのレッスン', 2, '1600', '1700', 'RRULE:FREQ=WEEKLY'),
+    timed('保護者会', 4, '1000', '1200'),
+    timed('サッカーの練習', 5, '0930', '1100', 'RRULE:FREQ=WEEKLY'),
+    timed('美容院', 8, '1300', '1400'),
+    timed('おばあちゃんと夕食', 13, '1800', '2000'),
+    allDay('春分の日', 18),
+    timed('お花見', 27, '1100', '1500'),
+  )],
+  fields: { days: '60', locale: 'ja-JP', date_format: '%-m月%-d日 (%a)', title: '予定表' },
+};
+
 export const scenarios = {
+  sample,
+  sample_japanese: sampleJapanese,
   household: { feeds: [calendar(...household)] },
   empty: { feeds: [calendar()] },
   one_event: { feeds: [calendar(timed('Dentist', 1, '1430', '1515'))] },

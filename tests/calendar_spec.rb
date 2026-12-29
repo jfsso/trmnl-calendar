@@ -3,6 +3,7 @@
 # Draws every generated calendar in Firefox, through the serverless plugin: the ICS
 # goes in through a fake calendar host, src/transform.js runs, the markup is drawn.
 # Run with scripts/screenshots.sh, which builds first and splits the work by GROUP.
+require 'fileutils'
 require 'json'
 
 FIXTURES = File.expand_path('../../fixtures', __dir__)
@@ -130,6 +131,27 @@ RSpec.describe 'Calendar' do
         expect(draw.call('calendar' => days.first(60), 'omitted' => 30)).to eq(all)
         # Room for every event that was sent, yet not for all there are.
         expect(draw.call('calendar' => days.first(2), 'omitted' => 88)).to match(/Event 2.*and 88 more/im)
+      end
+    end
+  when 'readme' # drawn by scripts/readme_images.sh only
+    { 'full-medium-compact' => {},
+      'full-small-compact' => { size: 'small' },
+      'full-large-normal' => { size: 'large', spacing: 'normal' },
+      'full-medium-relaxed' => { spacing: 'relaxed' },
+      'full-japanese' => { spacing: 'normal', name: 'sample_japanese' },
+      'full-dark' => { size: 'small', spacing: 'normal', dark_mode: true },
+      'half-horizontal-1' => { view: 'half_horizontal' },
+      'half-horizontal-2' => { view: 'half_horizontal', size: 'small', spacing: 'normal' },
+      'half-vertical' => { view: 'half_vertical', spacing: 'normal' },
+      'quadrant-1' => { view: 'quadrant', size: 'small' },
+      'quadrant-2' => { view: 'quadrant', name: 'sample_japanese' } }.each do |file, options|
+      it(file) do
+        view, size, spacing, name, dark = { view: 'full', size: 'medium', spacing: 'compact', name: 'sample', dark_mode: false }.merge(options)
+                                          .values_at(:view, :size, :spacing, :name, :dark_mode)
+        drawn = scenario(name)
+        drawn[:custom_fields].merge!('text_size' => size, 'spacing' => spacing)
+        FileUtils.mkdir_p('/repo/dist/readme')
+        FileUtils.cp(check(trmnl.render(view:, dark_mode: dark, **OG, **drawn)), "/repo/dist/readme/#{file}.png")
       end
     end
   when 'recipe_og', 'recipe_x' # TRMNL's own checks for a plugin that is to be published
