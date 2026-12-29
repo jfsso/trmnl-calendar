@@ -1,5 +1,5 @@
 # Build from the repository root: docker build -f server/Dockerfile -t trmnl-calendar-server .
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-fund --no-audit

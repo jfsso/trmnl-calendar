@@ -13,7 +13,7 @@ await build({
   outfile: 'src/transform.js',
   bundle: true,
   minify: true,
-  target: 'node20',
+  target: 'node20', // TRMNL documents 20, though it ran 26 in December 2026
   format: 'iife',
   globalName: 'calendarPlugin',
   charset: 'utf8',

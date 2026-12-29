@@ -39,13 +39,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: mkdir -p report && make lint 2>&1 | tee report/lint.log
 
-      - name: Unit tests on Node 20, as on TRMNL
+      - name: Unit tests
         if: ${{ !cancelled() }}
-        run: mkdir -p report && make test 2>&1 | tee report/unit-20.log
-
-      - name: Unit tests on Node 24, as in the server image
-        if: ${{ !cancelled() }}
-        run: mkdir -p report && NODE=24 make test 2>&1 | tee report/unit-24.log
+        run: mkdir -p report && make test 2>&1 | tee report/unit-26.log
 
       - name: Screenshots
         if: ${{ !cancelled() }}
