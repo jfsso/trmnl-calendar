@@ -154,3 +154,13 @@ test('several calendars merge, even with the same UIDs', () => {
   const one = (summary) => calendar(['BEGIN:VEVENT', 'UID:same', `SUMMARY:${summary}`, `DTSTART;VALUE=DATE:${day(0)}`, 'END:VEVENT'].join('\r\n'));
   assert.deepEqual(agenda([one('A'), one('B')]), ['03-02 | A | B']);
 });
+
+test('several calendars may each name their CALSCALE and a time zone of their own', () => {
+  const inZone = (zone, summary) => calendar(
+    'CALSCALE:GREGORIAN', `X-WR-TIMEZONE:${zone}`,
+    event(summary, `DTSTART;TZID=${zone}:${day(0)}T100000`, `DTEND;TZID=${zone}:${day(0)}T110000`),
+  );
+  assert.deepEqual(agenda([inZone('Europe/Rome', 'A'), inZone('Europe/Rome', 'B')]), ['03-02 | 01:00-02:00 A | 01:00-02:00 B']);
+  assert.deepEqual(agenda([inZone('Europe/Rome', 'Rome'), inZone('America/New_York', 'New York')]),
+    ['03-02 | 01:00-02:00 Rome | 07:00-08:00 New York']);
+});
