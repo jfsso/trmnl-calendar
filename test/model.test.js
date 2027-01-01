@@ -88,5 +88,5 @@ test('settings from the old .env and from the form fields', () => {
     plugin_settings: { instance_name: 'Family', custom_fields_values: { ics_url: 'https://a/1.ics\nhttps://b/2.ics', days: '', columns: '99' } },
   });
   assert.deepEqual([settings.urls.length, settings.days, settings.columns, settings.title, settings.timezone, settings.locale],
-    [2, 30, 8, 'Family', 'Europe/Berlin', 'de']);
+    [2, 90, 8, 'Family', 'Europe/Berlin', 'de']);
 });

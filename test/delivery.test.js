@@ -122,7 +122,7 @@ test('polling: needs the key, serves the calendar, survives an outage', async ()
 });
 
 test('webhook: finds the plan\'s limit and fills it', async () => {
-  const env = { TRMNL_WEBHOOK_URL: `${base}/hook`, TRMNL_ICS_URL: `${base}/big.ics`, TRMNL_TZ: 'UTC' };
+  const env = { TRMNL_WEBHOOK_URL: `${base}/hook`, TRMNL_ICS_URL: `${base}/big.ics`, TRMNL_TZ: 'UTC', TRMNL_DAYS: '30' };
   for (const [kilobytes, posts] of [[10, 1], [5, 2]]) {
     hookKilobytes = kilobytes;
     const { dropped, limit } = await postWebhook(env);

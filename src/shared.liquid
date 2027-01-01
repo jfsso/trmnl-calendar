@@ -79,7 +79,7 @@
 </div>
 
 <div class="title_bar">
-  <img class="image image--adaptive" src="https://trmnl.com/images/plugins/trmnl--render.svg" />
+  <img class="image image--adaptive" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill-rule='evenodd'%20d='M6%201h3v3h6V1h3v3h4v19H2V4h4zM5%2010v10h14V10zM7%2012h3v3H7zM14%2012h3v3h-3zM7%2016h3v3H7z'/%3E%3C/svg%3E" />
   <span class="title">{{ title | default: "Calendar" | escape }}</span>
   <span class="instance">{% if notice and calendar.size > 0 %}{{ notice | escape }}{% else %}{{ updated_at }}{% endif %}</span>
 </div>

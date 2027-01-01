@@ -12,7 +12,7 @@ function normalize({ urls, days, columns, locale, textSize, spacing, maxLines, .
   };
   return {
     urls: String(urls ?? '').split(/[\s,]+/).filter(Boolean).map((url) => url.replace(/^webcals?:/i, 'https:')),
-    days: integer(days, 30, 1, 366),
+    days: integer(days, 90, 1, 366),
     columns: integer(columns, 5, 1, 8),
     locale: toLocale(locale),
     textSize: choice(textSize, TEXT_SIZES, 'medium'),

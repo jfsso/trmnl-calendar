@@ -15,14 +15,34 @@ custom_fields:
 - keyname: about
   field_type: author_bio
   name: About This Plugin
-  description: "Shows the coming events of your ICS calendars (Google, iCloud, Outlook, Nextcloud, ...) as days in columns."
+  description: >-
+    See what is coming up over the next weeks or months at a glance. Your events are listed day by day,
+    in columns that fill the screen, and days with nothing planned are left out.
+    <br/><br/>
+    Works with any calendar that has an ICS link, such as Google, iCloud, Outlook or Nextcloud.
+    Add several links to see them together as one calendar. Repeating events, all-day events and
+    trips over several days are all shown.
+    <br/><br/>
+    Choose how many days ahead to look, the number of columns, the text size and the spacing. Dates can be
+    written your way, with day and month names in 22 languages. It is made for every layout, on the
+    TRMNL OG and the TRMNL X, in landscape and portrait.
+    <br/><br/>
+    Your calendar links are saved in your TRMNL settings, and TRMNL downloads the events itself.
+    They never pass through a server of the author. Questions and problems are welcome on GitHub.
   category: calendar
   github_url: https://github.com/jfsso/trmnl-calendar
 - keyname: ics_url
   field_type: text
   rows: 3
   name: Calendar ICS URLs
-  description: One per line. Google Calendar calls it "Secret address in iCal format".
+  description: >-
+    The link that lets other apps read your calendar. Paste one per line.
+  help_text: >-
+    Where to find it:
+    <br/><a href="https://support.google.com/calendar/answer/37648">Google</a>: on a computer, open the calendar's settings, then Integrate calendar, and copy "Secret address in iCal format".
+    <br/><a href="https://support.apple.com/guide/icloud/share-a-calendar-mm6b1a9479/icloud">iCloud</a>: share the calendar, turn on Public Calendar and copy the link.
+    <br/><a href="https://support.microsoft.com/en-us/outlook/introduction-to-publishing-internet-calendars">Outlook</a>: on the web, open Settings, Calendar, Shared calendars, publish the calendar and copy the ICS link.
+    <br/>Anyone who has this link can read your calendar, so keep it to yourself.
   placeholder: https://calendar.google.com/calendar/ical/.../basic.ics
 - keyname: title
   field_type: string
@@ -35,7 +55,7 @@ custom_fields:
   description: How many days ahead to look.
   min: 1
   max: 366
-  default: 30
+  default: 90
   optional: true
 - keyname: columns
   field_type: number
