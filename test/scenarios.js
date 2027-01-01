@@ -91,6 +91,14 @@ export const scenarios = {
       event('x'.repeat(400), `DTSTART;VALUE=DATE:${day(3)}`),
     )],
   },
+  // Names that come close to a line's or the clamp's end at many different widths.
+  long_names: {
+    feeds: [calendar(...Array.from({ length: 40 }, (_, i) => {
+      const words = 'Quarterly planning workshop and budget review Orthodontist appointment for Emma Parent-teacher conference with Ms. Alvarez Violin recital rehearsal Neighborhood association meeting downtown'.split(' ');
+      const name = Array.from({ length: 2 + (i % 6) }, (__, n) => words[(i * 7 + n * 5) % words.length]).join(' ');
+      return timed(name, Math.floor(i / 3), `${two(8 + (i % 3) * 3)}00`, `${two(9 + (i % 3) * 3)}30`);
+    }))],
+  },
   multi_day: {
     feeds: [calendar(
       allDay('Trip to Kyoto', -3, 6),

@@ -3,7 +3,10 @@
   into columns, repeats a day's header when it spills, and counts what is hidden.
 {% endcomment %}
 <style>
-  .calendar-event { overflow-wrap: anywhere; }
+  /* Whole pixels: the clamp measures names in a box of rounded width, and where that is wider
+     than the real one, names wrap to a line more than planned. */
+  .calendar-event { overflow-wrap: anywhere; max-width: round(down, 100%, 1px); }
+  .calendar .item .content { flex: 1; min-width: 0; } /* not shrunk to the name, or rounding wraps it */
   .calendar-omitted { flex: none; height: 9999px; }
   /* A device set to the Classic fonts gets the TRMNL ones here too: Classic has no 12px
      font, and its small text comes out as tall as the medium. Only on the OG, since
@@ -14,6 +17,15 @@
     --label-small-font-family: "TRMNL12";
     --label-small-font-size: 12px;
   }
+  /* The X gets larger text than the OG: one step on the small layouts, two on the full one, and
+     one less where long dates would wrap. As variables and not as lg: classes, so that the
+     labels the overflow engine adds grow too. */
+  .screen--lg .calendar--step-1 { --label-font-size: var(--label-large-font-size); }
+  .screen--lg .calendar--step-2 { --label-font-size: var(--label-xlarge-font-size); }
+  .screen--lg .calendar--step-1 { --label-small-font-size: calc(16px * var(--text-ui-scale, 1)); }
+  .screen--lg .calendar--step-2 { --label-small-font-size: var(--label-large-font-size); }
+  /* Whole pixels: the overflow engine's sums are off otherwise, and it drops an event. */
+  .calendar .column .label { line-height: round(1.25em, 1px); }
   .calendar .group-header { margin: 0 !important; }
   /* Kanji are taller than their lines: 3px for them inside each box, taking none outside.
      On the item as well as its content, or the overflow engine plans without the 3px,
@@ -25,21 +37,24 @@
   .calendar--relaxed .column { gap: 8px !important; }
   .calendar--relaxed .item + .group-header { margin-top: 8px !important; }
   .calendar--medium .item .label { font-weight: 400; }
-  .calendar--medium .column .label { line-height: 1.125; }
+  .calendar--medium .column .label { line-height: round(1.125em, 1px); }
   /* For every label, since the overflow engine adds labels of its own. */
   .calendar--small .label {
     font-family: var(--label-small-font-family);
     font-size: var(--label-small-font-size);
     font-weight: var(--label-small-font-weight);
-    line-height: calc(7 / 6); /* 14px on the OG: whole pixels keep the text sharp */
   }
+  .calendar--small .column .label { line-height: round(7em / 6, 1px); } /* 14px on the OG */
   /* The overflow engine's own labels are dithered gray, which breaks up thin letters.
      A day that goes on in the next column gets an outlined header, as tall as a filled one. */
   .calendar .label--gray { color: inherit; background: none; }
   .calendar .group-header.label--gray { padding: 0 4px; border: 1px solid currentColor; border-radius: 5px; }
+  .calendar--long-dates .group-header, .calendar--long-dates .group-header.label--gray { padding-left: 2px; padding-right: 0; } /* room for a wide "2026-03-04 (Wed)" */
 </style>
 {% template calendar %}
-<div class="layout layout--col layout--top layout--stretch calendar calendar--{{ text_size | default: "medium" }} calendar--{{ spacing | default: "compact" }}">
+{% assign step = 1 %}{% if full %}{% assign step = 2 %}{% endif %}
+{% assign date_size = calendar[0].date.size | default: 0 %}{% if date_size > 13 %}{% assign step = step | minus: 1 %}{% endif %}
+<div class="layout layout--col layout--top layout--stretch calendar calendar--{{ text_size | default: "medium" }} calendar--{{ spacing | default: "compact" }} calendar--step-{{ step }}{% if date_size > 13 %} calendar--long-dates{% endif %}">
   {% if calendar.size > 0 %}
   <div class="columns"
     data-overflow-cols="{{ cols }}"
@@ -79,7 +94,7 @@
 </div>
 
 <div class="title_bar">
-  <img class="image image--adaptive" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill-rule='evenodd'%20d='M6%201h3v3h6V1h3v3h4v19H2V4h4zM5%2010v10h14V10zM7%2012h3v3H7zM14%2012h3v3h-3zM7%2016h3v3H7z'/%3E%3C/svg%3E" />
+  <svg class="image" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M6 1h3v3h6V1h3v3h4v19H2V4h4zM5 10v10h14V10zM7 12h3v3H7zM14 12h3v3h-3zM7 16h3v3H7z"/></svg>
   <span class="title">{{ title | default: "Calendar" | escape }}</span>
   <span class="instance">{% if notice and calendar.size > 0 %}{{ notice | escape }}{% else %}{{ updated_at }}{% endif %}</span>
 </div>

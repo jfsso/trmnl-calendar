@@ -18,6 +18,8 @@ SCREENS = {
   'OG 1-bit' => { device: 'og_png' },
   'X' => { device: 'v2' },
   'X portrait' => { device: 'v2', orientation: :portrait },
+  'X 1-bit' => { device: 'v2', palette: 'bw' },
+  'X portrait 1-bit' => { device: 'v2', palette: 'bw', orientation: :portrait },
   'OG portrait' => { device: 'og_plus', orientation: :portrait }
 }.freeze
 
@@ -33,7 +35,7 @@ def scenario(name)
   { mocks:, custom_fields: fields, now: '2026-03-02T17:00:00Z' }
 end
 
-def check(screen, leaks: true)
+def check(screen, leaks: true, narrow: false)
   expect(screen).to have_no_transform_error
   expect(screen).to have_no_problems
   expect(screen).to have_no_leaked_text if leaks
@@ -47,6 +49,32 @@ def check(screen, leaks: true)
   JS
   expect(shown.drop_while { it }).to all(be(false)), 'an event was skipped'
   expect(more.to_i).to eq(shown.count(false))
+  # A name on more lines than planned pushes its column past the edges; an added label keeps the others' size.
+  lines, sizes, icon, headers = JSON.parse(screen.evaluate(<<~JS))
+    JSON.stringify([
+      [...document.querySelectorAll('.column .calendar-event')].filter((name) => name.offsetParent).map((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        const count = new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size;
+        name.style.whiteSpace = 'nowrap';
+        const needless = count > 1 && range.getBoundingClientRect().width < name.parentElement.getBoundingClientRect().width - 2;
+        name.style.whiteSpace = 'pre-line';
+        return needless ? 99 : count - name.dataset.clamp;
+      }),
+      [...new Set([...document.querySelectorAll('.column .label')].filter((label) => label.offsetParent).map((label) => getComputedStyle(label).fontSize))],
+      [getComputedStyle(document.querySelector('.title_bar svg')).fill, getComputedStyle(document.querySelector('.title_bar .title')).color],
+      [...document.querySelectorAll('.column .group-header')].filter((date) => date.offsetParent).map((date) => {
+        const range = document.createRange();
+        range.selectNodeContents(date);
+        const fits = range.getBoundingClientRect().right <= date.getBoundingClientRect().right;
+        return fits ? new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size : 99;
+      }),
+    ])
+  JS
+  expect(lines).to all(be <= 0), 'a name takes more lines than max_lines, or wraps with room to spare (99)'
+  expect(sizes.size).to be <= 1
+  expect(headers).to all(be <= (narrow ? 2 : 1)), 'a date wraps, or sticks out (99)'
+  expect(icon.uniq.size).to eq(1), 'the icon is not in the color of the title'
   screen.png_path
 end
 
@@ -55,7 +83,8 @@ RSpec.describe 'Calendar' do
   when 'screens' # every layout on every kind of screen
     SCREENS.each do |label, screen|
       VIEWS.each do |view|
-        it("household, #{view}, #{label}") { check(trmnl.render(view:, **screen, **scenario('household'))) }
+        narrow = label == 'OG portrait' && view != 'full' # no room for "2026-03-04 (Wed)" in one line
+        it("household, #{view}, #{label}") { check(trmnl.render(view:, **screen, **scenario('household')), narrow:) }
       end
     end
   when 'scenarios' # every calendar, full screen on both devices
@@ -81,6 +110,33 @@ RSpec.describe 'Calendar' do
       (VIEWS - ['full']).each do |view|
         it("#{name}, #{view}, OG") { check(trmnl.render(view:, **OG, **scenario(name))) }
       end
+    end
+
+    VIEWS.each do |view|
+      it("long names, #{view}, X portrait 1-bit") { check(trmnl.render(view:, **SCREENS['X portrait 1-bit'], **scenario('long_names'))) }
+    end
+
+    { 'short' => '', 'weekday first' => '%a, %b %-d', 'long' => '%Y-%m-%d (%a)' }.each do |label, date_format|
+      %w[small medium large].each do |text_size|
+        it "#{label} dates, #{text_size}, X" do
+          drawn = scenario('household')
+          drawn[:custom_fields].merge!('date_format' => date_format, 'text_size' => text_size)
+          check(trmnl.render(view: 'full', device: 'v2', **drawn))
+          check(trmnl.render(view: 'quadrant', **SCREENS['X portrait'], **drawn))
+        end
+      end
+    end
+
+    it 'fills the X with larger text, and keeps Small smaller' do
+      sizes = %w[small medium large].map do |size|
+        drawn = scenario('household')
+        drawn[:custom_fields]['text_size'] = size
+        [OG, { device: 'v2' }].map do |screen|
+          trmnl.render(view: 'full', **screen, **drawn).evaluate("getComputedStyle(document.querySelector('.calendar-event')).fontSize").to_f
+        end
+      end
+      expect(sizes).to all(satisfy { |og, x| x > og })
+      expect(sizes[0].last).to be < sizes[1].last
     end
 
     it 'shows titles as text, never as markup' do
