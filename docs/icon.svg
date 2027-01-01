@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- The title bar is dithered gray, as an e-ink screen draws it -->
+  <defs>
+    <pattern id="dither" x="96" y="384" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 0h16v16H0zM16 16h16v16H16z" fill="#000"/>
+    </pattern>
+  </defs>
+  <path d="M160 36v32M352 36v32" fill="none" stroke="#000" stroke-width="24" stroke-linecap="round"/>
+  <rect x="64" y="64" width="384" height="384" rx="16" fill="#fff" stroke="#000" stroke-width="32" stroke-linejoin="round"/>
+  <g fill="#000">
+    <rect x="96" y="104" width="88" height="40" rx="8"/>
+    <rect x="96" y="240" width="88" height="40" rx="8"/>
+    <rect x="212" y="104" width="88" height="40" rx="8"/>
+    <rect x="212" y="204" width="88" height="40" rx="8"/>
+    <rect x="328" y="104" width="88" height="40" rx="8"/>
+    <rect x="328" y="240" width="88" height="40" rx="8"/>
+    <path d="M112 160h72v20h-72zM112 196h48v20h-48zM112 296h72v20h-72zM112 332h48v20h-48zM228 160h72v20h-72zM228 260h72v20h-72zM228 296h48v20h-48zM228 332h72v20h-72zM344 160h72v20h-72zM344 196h48v20h-48zM344 296h72v20h-72z"/>
+  </g>
+  <rect x="96" y="384" width="320" height="32" fill="url(#dither)"/>
+</svg>
