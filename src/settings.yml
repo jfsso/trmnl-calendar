@@ -2,7 +2,7 @@
 # TRMNL runs src/transform.js, which downloads the ICS itself. TRMNL runs transforms for the
 # Polling and Webhook strategies only, so this is Polling with no URL.
 strategy: polling
-name: Calendar (ICS)
+name: Multi-column Calendar
 description: Upcoming events from ICS calendars
 no_screen_padding: 'no'
 dark_mode: 'no'

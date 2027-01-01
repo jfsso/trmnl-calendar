@@ -1,7 +1,7 @@
 ---
 # "node server/index.js webhook" posts the finished JSON to TRMNL.
 strategy: webhook
-name: Calendar (webhook)
+name: Multi-column Calendar (webhook)
 description: Events posted by your own computer
 no_screen_padding: 'no'
 dark_mode: 'no'

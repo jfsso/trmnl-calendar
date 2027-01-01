@@ -2,7 +2,7 @@
   "name": "trmnl-calendar",
   "version": "2.0.0",
   "private": true,
-  "description": "ICS calendar plugin for TRMNL",
+  "description": "Multi-column ICS calendar plugin for TRMNL",
   "license": "MIT",
   "type": "module",
   "scripts": {

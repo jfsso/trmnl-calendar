@@ -1,4 +1,4 @@
-# Calendar plugin for TRMNL
+# Multi-column Calendar plugin for TRMNL
 
 Shows the coming events of one or more ICS calendars (Google, iCloud, Outlook, Nextcloud, ...) as days in columns, on every TRMNL layout and screen size.
 
