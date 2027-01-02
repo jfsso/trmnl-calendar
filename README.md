@@ -145,6 +145,8 @@ All three draw the same screens from the same code in `core/`.
 
 **Why not JavaScript on the page (strategy "None")?** The browser that draws the screen may only read another site's file if that site allows it (CORS), and Google Calendar does not. A TRMNL serverless transform has no such rule. TRMNL runs transforms for Polling and Webhook plugins only, so the serverless plugin is a Polling plugin with an empty URL.
 
+**Why not put the calendar link in "Polling URL(s)"?** TRMNL would have 10 seconds for the download, outside the transform's 5. But its polling reads JSON, XML, CSV and plain text, not calendar files. Tested on TRMNL on January 1, 2027: links that answer with the type `text/calendar`, as Google Calendar's do, reached the transform empty, with no error in the log, even with the header `Accept: text/plain`. A file sent as `text/plain` arrived whole, so [the demo calendar](demo/family-calendar.ics) on GitHub would have worked and hidden the problem. That is why the serverless plugin keeps **Strategy** on Polling with **Polling URL(s)** blank, and downloads the calendars itself.
+
 ## Development
 
 Only Docker and Make are needed. Everything stays in this folder. `make` lists all the commands; these are for working on the plugin:

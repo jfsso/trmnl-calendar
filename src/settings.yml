@@ -1,6 +1,7 @@
 ---
 # TRMNL runs src/transform.js, which downloads the ICS itself. TRMNL runs transforms for the
-# Polling and Webhook strategies only, so this is Polling with no URL.
+# Polling and Webhook strategies only, so this is Polling with no URL. A calendar link in polling_url
+# would not do: TRMNL drops text/calendar responses (see "How it works" in the README).
 strategy: polling
 name: Multi-column Calendar
 description: Upcoming events from ICS calendars
@@ -34,6 +35,9 @@ custom_fields:
     may not load. For those, this recipe is open source and has a version that can run on your own server,
     if your device has the <a href="https://help.trmnl.com/en/articles/12410549-developer-edition">Developer Edition</a>
     add-on or a BYOD license.
+    <br/><br/>
+    If you see the plugin's Strategy settings, keep Strategy as Polling and leave "Polling URL(s)" blank.
+    Calendar links go in the Calendar ICS URLs field.
     <br/><br/>
     Questions and problems are welcome on the
     <a href="https://github.com/jfsso/trmnl-calendar">GitHub repository of this recipe</a>.
