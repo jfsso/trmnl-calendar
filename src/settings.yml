@@ -60,7 +60,7 @@ custom_fields:
 - keyname: columns
   field_type: number
   name: Columns
-  description: Columns on the full and half horizontal layouts.
+  description: Columns on the full and half horizontal layouts. Use 4 for more room, such as for 12-hour times.
   min: 1
   max: 8
   default: 5
@@ -115,5 +115,5 @@ custom_fields:
   field_type: string
   name: Time Format
   placeholder: "%H:%M"
-  description: A strftime format. Use %-I:%M %p for a 12-hour clock.
+  description: A strftime format. Use %-I:%M%p for a 12-hour clock, which fits best with 4 columns.
   optional: true
