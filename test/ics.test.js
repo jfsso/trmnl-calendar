@@ -7,7 +7,7 @@ import { NOW, allDay, calendar, day, event, timed } from './scenarios.js';
 const LA = 'America/Los_Angeles';
 
 function agenda(ics, env = {}, now = NOW) {
-  const settings = settingsFromEnv({ TRMNL_TZ: LA, TRMNL_DATE_FORMAT: '%m-%d', TRMNL_DAYS: '14', ...env });
+  const settings = settingsFromEnv({ TRMNL_TZ: LA, TRMNL_DATE_FORMAT: '%m-%d', TRMNL_TIME_FORMAT: '%H:%M', TRMNL_DAYS: '14', ...env });
   const model = buildModel([ics].flat().map((text) => ({ text })), settings, Date.parse(now));
   assert.equal(model.notice, undefined);
   return model.calendar.map(({ date, events }) => [date, ...events.map(({ summary, start, end }) => (

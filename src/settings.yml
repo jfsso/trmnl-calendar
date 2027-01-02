@@ -115,18 +115,38 @@ custom_fields:
 - keyname: locale
   field_type: string
   name: Language
-  description: Language of day and month names. Defaults to your account's language.
-  placeholder: ja-JP
+  description: Language of day and month names, as a code. Defaults to your account's language.
+  help_text: >-
+    Supported: Chinese (zh, or zh-TW for traditional), Czech (cs), Danish (da), Dutch (nl),
+    English (en, or en-GB for British), Finnish (fi), French (fr), German (de), Hungarian (hu), Indonesian (id),
+    Italian (it), Japanese (ja), Korean (ko), Norwegian (nb), Polish (pl), Portuguese (pt), Romanian (ro),
+    Russian (ru), Spanish (es), Swedish (sv), Turkish (tr), Ukrainian (uk).
+  placeholder: en
   optional: true
 - keyname: date_format
   field_type: string
   name: Date Format
-  description: A strftime format. The default follows the language.
-  placeholder: "%Y-%m-%d (%a)"
+  description: How days are written. Leave it blank to follow the language, such as "Mon, Feb 2" in English.
+  help_text: >-
+    Examples:
+    <br/>%a, %b %-d: Mon, Feb 2
+    <br/>%a, %-d %b: Mon, 2 Feb
+    <br/>%-m/%-d (%a): 2/2 (Mon)
+    <br/>%d.%m.%Y (%a): 02.02.2026 (Mon)
+    <br/>%Y-%m-%d (%a): 2026-02-02 (Mon)
+    <br/>%A, %B %-d: Monday, February 2 (best with 3 columns or fewer)
+  placeholder: "%a, %b %-d"
   optional: true
 - keyname: time_format
   field_type: string
   name: Time Format
-  placeholder: "%H:%M"
-  description: A strftime format. Use %-I:%M%p for a 12-hour clock, which fits best with 4 columns.
+  description: How times are written. Leave it blank for 6:30PM in English, or 18:30 in British English and other languages.
+  help_text: >-
+    Examples:
+    <br/>%-I:%M%p: 6:30PM
+    <br/>%-I:%M %p: 6:30 PM
+    <br/>%H:%M: 18:30
+    <br/>%H.%M: 18.30
+    <br/>12-hour times fit best with 4 columns.
+  placeholder: "%-I:%M%p"
   optional: true

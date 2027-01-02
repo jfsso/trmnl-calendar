@@ -35,7 +35,7 @@ export function readNames(locale) {
 }
 
 /** "ja-JP" -> "ja", "zh-Hant-HK" -> "zh-TW": the bundled locale that stands for this one. */
-function bundledFor(locale) {
+export function bundledFor(locale) {
   const [language, ...rest] = locale.split('-');
   if (language === 'en') return ['US', 'CA', undefined].includes(rest.at(-1)) ? undefined : 'en-GB';
   if (language === 'zh') return rest.some((part) => ['TW', 'HK', 'MO', 'Hant'].includes(part)) ? 'zh-TW' : 'zh';

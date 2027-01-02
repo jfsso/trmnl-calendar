@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildModel, fitTo, jsonSize } from '../core/model.js';
+import { BUNDLED_LOCALES } from '../core/names.js';
 import { settingsFromEnv, settingsFromTrmnl } from '../core/settings.js';
 import { strftime, toLocale } from '../core/strftime.js';
 import { NOW, scenarios } from './scenarios.js';
@@ -11,7 +13,7 @@ const build = (name, env = {}) => buildModel(
 );
 
 test('the JSON keeps the shape the old template reads', () => {
-  const model = build('one_event', { TRMNL_TITLE: 'Home', TRMNL_DATE_FORMAT: '%Y-%m-%d (%a)', TRMNL_UPDATED_AT_FORMAT: '%F %R' });
+  const model = build('one_event', { TRMNL_TITLE: 'Home', TRMNL_DATE_FORMAT: '%Y-%m-%d (%a)', TRMNL_TIME_FORMAT: '%H:%M', TRMNL_UPDATED_AT_FORMAT: '%F %R' });
   assert.deepEqual(model, {
     title: 'Home', updated_at: '2026-03-02 09:00', columns: 5, text_size: 'medium', spacing: 'compact', max_lines: 2,
     calendar: [{ date: '2026-03-03 (Tue)', events: [{ summary: 'Dentist', start: '14:30', end: '15:15' }] }],
@@ -77,6 +79,31 @@ test('choices fall back to their default and max lines stays in range', () => {
   assert.deepEqual([read({ spacing: 'Relaxed', max_lines: '3' }).spacing, read({ max_lines: '3' }).maxLines], ['relaxed', 3]);
   assert.deepEqual([read({ spacing: 'huge' }).spacing, read({ max_lines: '0' }).maxLines, read({ max_lines: '99' }).maxLines], ['compact', 1, 5]);
   assert.deepEqual([settingsFromEnv({ TRMNL_SPACING: 'normal' }).spacing, settingsFromEnv({ TRMNL_MAX_LINES: '4' }).maxLines], ['normal', 4]);
+});
+
+test('the default formats follow the language', () => {
+  const wall = Date.UTC(2026, 1, 2, 18, 30);
+  const written = (locale) => {
+    const { dateFormat, timeFormat, locale: language } = settingsFromTrmnl({ user: { locale } });
+    return [strftime(dateFormat, wall, language), strftime(timeFormat, wall, language)];
+  };
+  assert.deepEqual(['en', 'en-US', undefined].map(written), Array(3).fill(['Mon, Feb 2', '6:30PM']));
+  assert.deepEqual(['en-GB', 'en-AU'].map(written), Array(2).fill(['Mon, 2 Feb', '18:30']));
+  assert.deepEqual([written('de'), written('ja')], [['02.02.26 (Mo)', '18:30'], ['2026/02/02 (月)', '18:30']]);
+});
+
+test('the examples in the help texts are what the formats give', () => {
+  const settings = readFileSync(new URL('../src/settings.yml', import.meta.url), 'utf8');
+  const examples = [...settings.matchAll(/<br\/>(%.+?): (.+?)(?: \(best .*)?$/gm)];
+  assert.equal(examples.length, 10);
+  for (const [, format, text] of examples) assert.equal(strftime(format, Date.UTC(2026, 1, 2, 18, 30), 'en-US'), text);
+});
+
+test('the help text of Language names every bundled language', () => {
+  const settings = readFileSync(new URL('../src/settings.yml', import.meta.url), 'utf8');
+  const [, listed] = settings.match(/Supported: ([^]+?)\n  placeholder/);
+  const codes = [...listed.matchAll(/\b[a-z]{2}(?:-[A-Z]{2})?(?=[,)]| for )/g)].map(([code]) => code);
+  assert.deepEqual(codes.sort(), ['en', ...BUNDLED_LOCALES].sort());
 });
 
 test('settings from the old .env and from the form fields', () => {
