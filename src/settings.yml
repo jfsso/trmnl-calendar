@@ -28,7 +28,15 @@ custom_fields:
     TRMNL OG and the TRMNL X, in landscape and portrait.
     <br/><br/>
     Your calendar links are saved in your TRMNL settings, and TRMNL downloads the events itself.
-    They never pass through a server of the author. Questions and problems are welcome on GitHub.
+    They never pass through a server of the author.
+    <br/><br/>
+    TRMNL gives each update 5 seconds, so a calendar that is very large (several MB) or on a slow server
+    may not load. For those, this recipe is open source and has a version that can run on your own server,
+    if your device has the <a href="https://help.trmnl.com/en/articles/12410549-developer-edition">Developer Edition</a>
+    add-on or a BYOD license.
+    <br/><br/>
+    Questions and problems are welcome on the
+    <a href="https://github.com/jfsso/trmnl-calendar">GitHub repository of this recipe</a>.
   category: calendar
   github_url: https://github.com/jfsso/trmnl-calendar
 - keyname: ics_url
@@ -43,6 +51,7 @@ custom_fields:
     <br/><a href="https://support.apple.com/guide/icloud/share-a-calendar-mm6b1a9479/icloud">iCloud</a>: share the calendar, turn on Public Calendar and copy the link.
     <br/><a href="https://support.microsoft.com/en-us/outlook/introduction-to-publishing-internet-calendars">Outlook</a>: on the web, open Settings, Calendar, Shared calendars, publish the calendar and copy the ICS link.
     <br/>Anyone who has this link can read your calendar, so keep it to yourself.
+    <br/>Very large calendars or slow servers may not load, as TRMNL only allows 5 seconds in all.
   placeholder: https://calendar.google.com/calendar/ical/.../basic.ics
 - keyname: title
   field_type: string
